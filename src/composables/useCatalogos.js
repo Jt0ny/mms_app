@@ -4,7 +4,7 @@ import MaterialClient from '../client/MaterialClient'
 import MateriaPrimaClient from '../client/MateriaPrimaClient'
 import ClienteClient from '../client/ClienteClient'
 
-// Estado global de promesas
+// Caché de promesas para evitar peticiones duplicadas
 let recetasPromise = null
 let usuariosPromise = null
 let operadoresPromise = null

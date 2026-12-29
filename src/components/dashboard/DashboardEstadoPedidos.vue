@@ -16,13 +16,12 @@
                 <p>No hay pedidos registrados el día de hoy.</p>
             </div>
             <div v-else class="grid-halves">
-                <!-- Pedidos Pendientes -->
                 <div class="table-column">
                     <h3 class="column-title">Pendientes <span class="badge badge-warning count-badge">{{ pedidosPendientes.length }}</span></h3>
                     <div v-if="pedidosPendientes.length === 0" class="empty-state-card p-5">
                         <p>No hay pedidos pendientes.</p>
                     </div>
-                    <div v-else class="table-container with-scroll">
+                    <div v-else class="table-container with-scroll custom-scrollbar">
                         <table class="data-card-table">
                             <thead>
                                 <tr>
@@ -46,13 +45,12 @@
                     </div>
                 </div>
 
-                <!-- Pedidos Completados -->
                 <div class="table-column">
                     <h3 class="column-title">Completados <span class="badge badge-success count-badge">{{ pedidosCompletados.length }}</span></h3>
                     <div v-if="pedidosCompletados.length === 0" class="empty-state-card p-5">
                         <p>No hay pedidos completados.</p>
                     </div>
-                    <div v-else class="table-container with-scroll">
+                    <div v-else class="table-container with-scroll custom-scrollbar">
                         <table class="data-card-table">
                             <thead>
                                 <tr>
@@ -140,23 +138,6 @@ export default {
     max-height: 350px;
     overflow-y: auto;
 }
-
-.table-container.with-scroll::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-.table-container.with-scroll::-webkit-scrollbar-track {
-    background: transparent;
-}
-.table-container.with-scroll::-webkit-scrollbar-thumb {
-    background: var(--border-light);
-    border-radius: 4px;
-}
-.table-container.with-scroll::-webkit-scrollbar-thumb:hover {
-    background: var(--border);
-}
-
-
 
 .quantity {
     font-variant-numeric: tabular-nums;

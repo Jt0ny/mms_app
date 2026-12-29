@@ -39,7 +39,6 @@ export function usePlanificacionOperador() {
             return null
         }
 
-        // Filtrar solo las planificaciones de HOY
         const hoy = obtenerFechaHoy()
         const planificacionesHoy = planificaciones.filter(p => p.fecha === hoy)
 
@@ -50,7 +49,7 @@ export function usePlanificacionOperador() {
             return null
         }
 
-        // Tomar la planificación más reciente de hoy
+        // Usar la más reciente si hubo replanificación hoy
         const planificacion = planificacionesHoy.sort(
             (a, b) => new Date(b.creadoEn) - new Date(a.creadoEn)
         )[0]

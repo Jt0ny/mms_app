@@ -1,6 +1,5 @@
 <template>
 	<div class="summary-card">
-		<!-- Info global -->
 		<div>
 			<span class="summary-label">Fecha planificada</span>
 			<strong>{{ fechaSeleccionada }}</strong>
@@ -11,28 +10,26 @@
 			<strong>
 				{{ totalOperadores }} operador{{ totalOperadores !== 1 ? 'es' : '' }} —
 				{{ totalRecetas }} receta{{ totalRecetas !== 1 ? 's' : '' }} —
-				{{ totalStems }} stems
+				{{ totalStems }} tallos
 			</strong>
 		</div>
 
-		<!-- Botón guardar todo -->
 		<button class="btn btn-primary inline-flex-center gap-6" :disabled="guardando" @click="$emit('guardar')">
 			<DocumentCheckIcon class="icon-sm" v-if="!guardando" />
 			{{ guardando ? 'Guardando...' : 'Guardar todas las planificaciones' }}
 		</button>
 
-		<!-- Indicador visual de balance -->
-		<div v-if="balanceOperadores.length" class="balance-section">
+		<div v-if="balanceOperadores.length" class="balance-section col-span-full">
 			<span class="summary-label">Balance de carga</span>
 			<div v-for="op in balanceOperadores" :key="op.nombre" class="balance-row">
-				<span class="balance-name">{{ op.nombre }}</span>
+				<span class="balance-name font-semibold text-truncate">{{ op.nombre }}</span>
 				<div class="progress-track md">
-					<div class="progress-fill" :class="'balance-' + op.estado"
+					<div class="progress-fill" :class="op.colorBarra"
 						:style="{ width: op.porcentaje + '%' }">
 					</div>
 				</div>
 				<span class="balance-info flex-align-center gap-4">
-					{{ op.stems }} stems ({{ op.porcentaje }}%)
+					{{ op.stems }} tallos ({{ op.porcentaje }}%)
 					<CheckCircleIcon v-if="op.estado === 'balanceado'" class="icon-sm text-success" />
 					<ExclamationTriangleIcon v-else-if="op.estado === 'aceptable'" class="icon-sm text-warning" />
 					<XCircleIcon v-else class="icon-sm text-error" />
@@ -40,8 +37,7 @@
 			</div>
 		</div>
 
-		<!-- Mensaje inline -->
-		<Alertas :mensaje="mensajeInline" class="alerta-full-width" />
+		<Alertas :mensaje="mensajeInline" class="col-span-full mt-3" />
 	</div>
 </template>
 
@@ -99,15 +95,21 @@ export default {
 				const desviacion = this.promedioStems > 0
 					? Math.abs(a.stemsTotal - this.promedioStems) / this.promedioStems
 					: 0
-				// < 15% de desviación = balanceado, < 30% = aceptable, >= 30% = desbalanceado
 				let estado = 'balanceado'
-				if (desviacion >= 0.30) estado = 'desbalanceado'
-				else if (desviacion >= 0.15) estado = 'aceptable'
+				let colorBarra = 'success'
+				if (desviacion >= 0.30) {
+					estado = 'desbalanceado'
+					colorBarra = 'danger'
+				} else if (desviacion >= 0.15) {
+					estado = 'aceptable'
+					colorBarra = 'warning'
+				}
 				return {
 					nombre: a.operador.nombre,
 					stems: a.stemsTotal,
 					porcentaje,
-					estado
+					estado,
+					colorBarra
 				}
 			})
 		}
@@ -118,13 +120,7 @@ export default {
 
 <style scoped>
 .summary-card {
-	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 20px 24px;
-	padding: 24px;
-	border-radius: 20px;
-	background: linear-gradient(180deg, var(--bg) 0%, var(--bg-secondary) 100%);
-	box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
 	align-items: start;
 }
 
@@ -133,9 +129,7 @@ export default {
 	gap: 6px;
 }
 
-/* ── Balance indicator ── */
 .balance-section {
-	grid-column: 1 / -1;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -150,25 +144,8 @@ export default {
 }
 
 .balance-name {
-	font-weight: 600;
 	font-size: 13px;
 	color: var(--text-h);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-
-.balance-balanceado {
-	background: var(--success);
-}
-
-.balance-aceptable {
-	background: var(--warning);
-}
-
-.balance-desbalanceado {
-	background: var(--error);
 }
 
 .balance-info {
@@ -188,9 +165,5 @@ export default {
 		grid-template-columns: 1fr;
 		gap: 4px;
 	}
-}
-.alerta-full-width {
-	grid-column: 1 / -1;
-	margin-top: 10px;
 }
 </style>

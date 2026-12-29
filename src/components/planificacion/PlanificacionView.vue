@@ -1,6 +1,5 @@
 <template>
     <div class="vista-container">
-        <!-- Resumen -->
         <div class="summary-card">
             <div>
                 <span class="summary-label">Fecha planificada</span>
@@ -12,7 +11,7 @@
                 <strong>
                     {{ planificaciones.length }} operador{{ planificaciones.length !== 1 ? 'es' : '' }} —
                     {{ totalRecetas }} receta{{ totalRecetas !== 1 ? 's' : '' }} —
-                    {{ totalStems }} stems
+                    {{ totalStems }} tallos
                 </strong>
             </div>
 
@@ -21,7 +20,6 @@
             </button>
         </div>
 
-        <!-- Tabla de Planificación -->
         <div class="data-card">
             <table class="data-card-table">
                 <thead>
@@ -39,7 +37,7 @@
                         </td>
                         <td>{{ fila.receta }}</td>
                         <td>
-                            <span class="badge-cat" v-if="fila.categoria !== '-'">{{ fila.categoria }}</span>
+                            <span class="badge badge-gray" v-if="fila.categoria !== '-'">{{ fila.categoria }}</span>
                             <span v-else class="text-light">-</span>
                         </td>
                         <td class="text-right cantidad-val">{{ fila.cantidad }}</td>
@@ -125,25 +123,14 @@ export default {
 }
 
 .summary-card {
-    background: var(--bg);
-    border-radius: 12px;
-    padding: 20px 24px;
-    display: grid;
     grid-template-columns: 1fr 1fr auto;
-    gap: 24px;
     align-items: center;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--border);
 }
-
-
 
 .summary-card strong {
     font-size: 16px;
     color: var(--text-h);
 }
-
-
 
 .td-operador {
     vertical-align: top !important;
@@ -151,15 +138,6 @@ export default {
     border-right: 1px solid var(--border);
     color: var(--text-h);
     font-size: 15px;
-}
-
-.badge-cat {
-    background: var(--bg-secondary);
-    color: var(--text);
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 600;
 }
 
 .cantidad-val {

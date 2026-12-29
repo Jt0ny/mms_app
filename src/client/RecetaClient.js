@@ -32,7 +32,6 @@ export default {
 
       if (error) throw error;
 
-      // Transformar los datos al formato plano esperado por el frontend de Vue
       return { success: true, data: (data || []).map(item => ({
         id: item.id,
         nombre: item.nombre,
@@ -64,7 +63,6 @@ export default {
     try {
       const totalItems = (payload.materiales?.length || 0) + (payload.materiaPrima?.length || 0);
 
-      // 1. Insertar en la tabla principal 'recetas'
       const { data: recetaData, error: recetaError } = await supabase
         .from('recetas')
         .insert({
@@ -81,7 +79,6 @@ export default {
 
       const recetaId = recetaData.id;
 
-      // 2. Insertar los materiales del detalle
       if (payload.materiales && payload.materiales.length > 0) {
         const recetaMaterialesInsert = payload.materiales.map(m => ({
           receta_id: recetaId,
@@ -96,7 +93,6 @@ export default {
         if (matError) throw matError;
       }
 
-      // 3. Insertar la materia prima (flores) del detalle
       if (payload.materiaPrima && payload.materiaPrima.length > 0) {
         const recetaMateriaPrimaInsert = payload.materiaPrima.map(mp => ({
           receta_id: recetaId,
@@ -143,7 +139,6 @@ export default {
 
       if (recetaError) throw recetaError;
 
-      // Borrar materiales existentes y re-insertar
       await supabase.from('receta_materiales').delete().eq('receta_id', id);
       if (payload.materiales && payload.materiales.length > 0) {
         const recetaMaterialesInsert = payload.materiales.map(mat => ({
@@ -155,7 +150,6 @@ export default {
         if (matError) throw matError;
       }
 
-      // Borrar materia prima existente y re-insertar
       await supabase.from('receta_materia_prima').delete().eq('receta_id', id);
       if (payload.materiaPrima && payload.materiaPrima.length > 0) {
         const recetaMateriaPrimaInsert = payload.materiaPrima.map(mp => ({
@@ -185,16 +179,19 @@ export default {
 
   async eliminarReceta(id) {
     try {
-      // Por cascade delete (si está configurado) se borran los detalles.
-      // Pero para asegurar, borramos manualmente
-      await supabase.from('receta_materiales').delete().eq('receta_id', id);
-      await supabase.from('receta_materia_prima').delete().eq('receta_id', id);
-      
+      // Borrar directo en 'recetas' (CASCADE limpia detalles; si falla FK 23503 conserva insumos)
       const { error } = await supabase.from('recetas').delete().eq('id', id);
       if (error) throw error;
-      
+
       return { success: true };
     } catch (error) {
+      if (error?.code === '23503') {
+        return {
+          success: false,
+          code: '23503',
+          error: 'No se puede eliminar esta receta porque ya está asociada a pedidos o planificaciones registradas.'
+        };
+      }
       console.error("Error al eliminar receta en Supabase:", error);
       return { success: false, error };
     }

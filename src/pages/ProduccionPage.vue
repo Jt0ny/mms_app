@@ -10,7 +10,6 @@
                     </p>
                 </div>
 
-                <!-- Indicador de estado de planificación -->
                 <div v-if="cargandoPlanificacion" class="badge badge-cargando">Cargando planificación...</div>
                 <div v-else-if="sinPlanificacion" class="badge badge-warning">Sin planificación asignada hoy</div>
                 <div v-else-if="recetasPlanificadasIds" class="badge badge-success">
@@ -27,7 +26,6 @@
                     @notificar="mostrarMensaje($event.tipo, $event.texto, $event.duracion)"
                     @cantidad-cambiada="sincronizarContadorReceta" />
 
-                <!-- Panel de recetas: muestra solo las asignadas o mensaje vacío -->
                 <div v-if="sinPlanificacion && !cargandoPlanificacion" class="empty-state-card">
                     <span class="sin-plan-icon flex-center">
                         <ClipboardDocumentListIcon class="icon-xl text-light" />
@@ -37,9 +35,8 @@
                         de <strong>Planificación</strong>.</span>
                 </div>
 
-                <ProduccionRecetasView v-else modo="contador" :contador-por-receta="contadorRecetaPorId"
-                    :contador-actual="0" :contador-total="0" :recetas-filtradas="recetasPlanificadasIds"
-                    @accion-receta="manejarAccionReceta" />
+                <ProduccionRecetasView v-else :contador-por-receta="contadorRecetaPorId"
+                    :recetas-filtradas="recetasPlanificadasIds" @accion-receta="manejarAccionReceta" />
             </div>
         </div>
     </div>
@@ -79,14 +76,12 @@ export default {
             mensaje, mostrarMensaje,
             operadorId: usuarioId, operadorNombre: usuarioNombre,
             catalogos,
-            // Planificacion
             recetasPlanificadasIds: planificacionOperador.recetasPlanificadasIds,
             planificacionFecha: planificacionOperador.planificacionFecha,
             cargandoPlanificacion: planificacionOperador.cargandoPlanificacion,
             sinPlanificacion: planificacionOperador.sinPlanificacion,
             planificacionActual: planificacionOperador.planificacionActual,
             cargarPlanificacionBase: planificacionOperador.cargarPlanificacion,
-            // Contadores
             contadorRecetaPorId: contadorRecetas.contadorRecetaPorId,
             categoriasRecetasAsignadas: contadorRecetas.categoriasRecetasAsignadas,
             recetaCategoriaMap: contadorRecetas.recetaCategoriaMap,
@@ -103,8 +98,7 @@ export default {
         return {
             guardando: false,
             ultimaGuardada: null,
-            producciones: [],
-            cargandoProducciones: false
+            producciones: []
         }
     },
 
@@ -115,10 +109,9 @@ export default {
             immediate: true,
             async handler(newVal, oldVal) {
                 if (!newVal) return
-                // Resetear estado del operador anterior
                 this.resetearContadores()
 
-                // Cargar producciones PRIMERO, luego planificación (que depende de producciones)
+                // Cargar producciones antes de la planificación para actualizar el avance
                 await this.cargarProducciones()
                 await this.cargarPlanificacion()
             }
@@ -126,11 +119,9 @@ export default {
     },
 
     methods: {
-        // ── Planificación ──────────────────────────────────────────
         async cargarPlanificacion() {
             const planificacion = await this.cargarPlanificacionBase(this.operadorId)
 
-            // Cargar datos para inicializar los contadores
             const responseRecetas = await this.catalogos.obtenerRecetas()
             const todasLasRecetas = responseRecetas?.success !== undefined ? (responseRecetas.data || []) : (responseRecetas || [])
             const hoy = obtenerFechaHoy()
@@ -144,17 +135,14 @@ export default {
             )
         },
 
-        // ── Producción ──
         async guardarProduccion(payload) {
             this.guardando = true
 
-            // Vincular el operador actual que registra la producción
             payload.operadorId = this.operadorId
 
-            // Validación preventiva de unicidad
             const check = await ProduccionClient.existeProduccion(payload.operadorId, payload.fecha);
             if (check.success && check.existe) {
-                this.mostrarMensaje('error', ' Ya has registrado la producción para el día de hoy.', 0);
+                this.mostrarMensaje('error', 'Ya has registrado la producción para el día de hoy.', 0);
                 this.guardando = false;
                 return;
             }
@@ -167,7 +155,6 @@ export default {
                 this.ultimaGuardada = new Date().toISOString()
                 await this.cargarProducciones()
 
-                // Evaluar si la producción registrada completa algún pedido pendiente
                 try {
                     await DashboardClient.autoCompletarPedidos(obtenerFechaHoy())
                 } catch (e) {
@@ -182,7 +169,6 @@ export default {
         },
 
         async cargarProducciones() {
-            this.cargandoProducciones = true
             const response = await ProduccionClient.obtenerProducciones()
             if (response.success) {
                 this.producciones = response.data ?? []
@@ -190,22 +176,18 @@ export default {
                 this.producciones = []
                 this.mostrarMensaje('error', 'Error al cargar la producción', 0)
             }
-            this.cargandoProducciones = false
         },
 
 
 
         manejarAccionReceta(payload) {
-            this.manejarAccionRecetaBase(payload?.receta, this.mostrarMensaje)
+            this.manejarAccionRecetaBase(payload?.receta)
         }
     }
 }
 </script>
 
 <style scoped>
-/* ── Sin planificación ──────────────── */
-
-
 .sin-plan-icon {
     font-size: 48px;
     line-height: 1;
@@ -217,15 +199,9 @@ export default {
     font-size: 14px;
 }
 
-/* ── Grid ───────────────────────────── */
-.page-grid-produccion {
-    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
-}
-
-@media (max-width: 900px) {
+@media (min-width: 1025px) {
     .page-grid-produccion {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr);
     }
 }
-
 </style>

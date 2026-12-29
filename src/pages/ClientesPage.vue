@@ -1,45 +1,29 @@
-<!-- ClientesPage.vue -->
 <template>
-  <div class="page-container clientes-page">
+  <div class="page-container clientes-page viewport-fit" :class="{ 'with-inline-form': mostrarFormulario }">
     <div class="page-content-wrap wide">
-      <!-- Encabezado -->
       <div class="page-header">
         <div>
           <h1 class="page-title">Directorio de Clientes</h1>
           <p class="page-subtitle">Administra y organiza tus brokers de facturación y destinos de entrega.</p>
         </div>
-
-        <div class="header-actions">
-        </div>
       </div>
 
-      <!-- Alertas -->
       <Alertas :mensaje="mensaje" />
-      <!-- Layout Principal (Maestro - Detalle - Formulario Inline) -->
-      <div class="main-layout" :class="{ 'with-form': mostrarFormulario }">
-        <!-- Columna Izquierda: Maestro (Facturación) -->
-        <div class="column-left">
-          <ClienteList :clientes="clientes" :cargando="cargando" titulo="1. Clientes de Facturación "
-            mostrarSoloTipo="Facturación" :mostrarDetallesContacto="false"
-            :clienteSeleccionadoId="clienteFacturacionSeleccionado?.id" @seleccionar="seleccionarFacturacion"
-            @editar="seleccionarCliente" @eliminar="confirmarEliminar" />
-        </div>
+      <div class="page-grid clientes-grid" :class="{ 'with-form': mostrarFormulario }">
+        <ClienteList :clientes="clientes" :cargando="cargando" titulo="1. Clientes de Facturación "
+          mostrarSoloTipo="Facturación" :mostrarDetallesContacto="false"
+          :clienteSeleccionadoId="clienteFacturacionSeleccionado?.id" @seleccionar="seleccionarFacturacion"
+          @editar="seleccionarCliente" @eliminar="confirmarEliminar" />
 
-        <!-- Columna Derecha: Detalle (Envío) -->
-        <div class="column-right">
-          <ClienteList :clientes="clientes" :cargando="cargando" :titulo="clienteFacturacionSeleccionado
-            ? `2. Destinos de Envío asociados (${clienteFacturacionSeleccionado.nombre})`
-            : '2. Todos los Destinos de Envío'" mostrarSoloTipo="Envío"
-            :clienteFacturacionFiltro="clienteFacturacionSeleccionado?.nombre" :mostrarDetallesContacto="true"
-            @editar="seleccionarCliente" @eliminar="confirmarEliminar" />
-        </div>
+        <ClienteList :clientes="clientes" :cargando="cargando" :titulo="clienteFacturacionSeleccionado
+          ? `2. Destinos de Envío asociados (${clienteFacturacionSeleccionado.nombre})`
+          : '2. Todos los Destinos de Envío'" mostrarSoloTipo="Envío"
+          :clienteFacturacionFiltro="clienteFacturacionSeleccionado?.nombre" :mostrarDetallesContacto="true"
+          @editar="seleccionarCliente" @eliminar="confirmarEliminar" />
 
-        <!-- Columna Formulario Inline -->
-        <div v-if="mostrarFormulario" class="column-form">
-          <ClienteForm :clienteSeleccionado="clienteParaEditar"
-            :clientesFacturacionDisponibles="nombresFacturacionDisponibles" :guardando="guardando"
-            @guardar="guardarCliente" @cancelar="cerrarFormulario" />
-        </div>
+        <ClienteForm v-if="mostrarFormulario" class="column-form" :clienteSeleccionado="clienteParaEditar"
+          :clientesFacturacionDisponibles="nombresFacturacionDisponibles" :guardando="guardando"
+          @guardar="guardarCliente" @cancelar="cerrarFormulario" />
       </div>
     </div>
   </div>
@@ -78,7 +62,6 @@ export default {
   },
   computed: {
     nombresFacturacionDisponibles() {
-      // Filtrar clientes que pueden ser Brokers de facturación
       return this.clientes.filter(c => c.tipo === 'Facturación' || c.tipo === 'Ambos').map(c => c.nombre)
         .sort((a, b) => a.localeCompare(b))
     }
@@ -110,7 +93,6 @@ export default {
       this.cargando = false
     },
     seleccionarFacturacion(cliente) {
-      // Si hace clic en el ya seleccionado, limpiamos filtro (toggle)
       if (this.clienteFacturacionSeleccionado && this.clienteFacturacionSeleccionado.id === cliente.id) {
         this.clienteFacturacionSeleccionado = null
       } else {
@@ -168,25 +150,29 @@ export default {
 </script>
 
 <style scoped>
-/* Layout Principal */
-.main-layout {
-  display: grid;
-  grid-template-columns: 2fr 3fr;
-  gap: 24px;
-  align-items: start;
-  transition: all 0.3s ease;
+@media (min-width: 1025px) {
+  .clientes-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .clientes-grid.with-form {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 2.5fr) minmax(0, 2fr);
+  }
 }
 
-.main-layout.with-form {
-  grid-template-columns: 1.5fr 2.5fr 2fr;
-}
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .clientes-page.with-inline-form {
+    height: auto;
+  }
 
-.column-left,
-.column-right,
-.column-form {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+  .clientes-grid.with-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 500px auto;
+  }
+
+  .column-form {
+    grid-column: 1 / -1;
+  }
 }
 
 .column-form {
@@ -205,30 +191,6 @@ export default {
   }
 }
 
-/* ≤ 1200px — Tablet landscape: 2 col lado a lado, formulario ocupa fila completa abajo */
-@media (max-width: 1200px) {
-  .main-layout.with-form {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .column-form {
-    grid-column: 1 / -1;
-  }
-}
-
-/* ≤ 900px — Tablet portrait: todo apilado en 1 columna */
-@media (max-width: 900px) {
-  .main-layout,
-  .main-layout.with-form {
-    grid-template-columns: 1fr;
-  }
-
-  .column-form {
-    grid-column: auto;
-  }
-}
-
-/* ≤ 768px — Móvil: sin animación para mejor rendimiento */
 @media (max-width: 768px) {
   .column-form {
     animation: none;

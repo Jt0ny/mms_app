@@ -4,14 +4,14 @@
 
         <div class="selector-group">
             <div class="selector-display flex-align-center gap-8" :class="{ vacio: !operadorSeleccionado }">
-                <UserIcon class="icon-md text-primary" /> 
+                <UserIcon class="icon-md text-primary" />
                 {{ operadorSeleccionado ? `Operador: ${operadorSeleccionado.nombre}` : 'Selecciona un operador' }}
             </div>
 
             <div class="chip-options">
-                <div v-for="op in operadores" :key="op.id" class="chip-option"
-                    :class="{ activa: op.id === modelValue }" role="button" tabindex="0"
-                    @click="seleccionarOperador(op.id)" @keydown.enter.prevent="seleccionarOperador(op.id)"
+                <div v-for="op in operadores" :key="op.id" class="chip-option" :class="{ activa: op.id === modelValue }"
+                    role="button" tabindex="0" @click="seleccionarOperador(op.id)"
+                    @keydown.enter.prevent="seleccionarOperador(op.id)"
                     @keydown.space.prevent="seleccionarOperador(op.id)">
                     {{ op.nombre }}
                 </div>
@@ -49,6 +49,3 @@ export default {
     }
 }
 </script>
-
-<style scoped>
-</style>

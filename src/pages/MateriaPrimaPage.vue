@@ -15,14 +15,11 @@
 
             <div class="main-layout-split" :class="{ 'with-preview': datosProcesados.length > 0 }">
 
-                <!-- PANEL IZQUIERDO -->
                 <div class="panel-column">
 
-                    <!-- UPLOAD -->
-                    <CargaArchivo nombreModulo="Producción" :cargando="cargando"
+                    <CargaArchivo nombreModulo="Materia Prima" :cargando="cargando"
                         @archivo-seleccionado="procesarArchivo" />
 
-                    <!-- INVENTARIO -->
                     <InventarioTable titulo="Inventario Actual" :items="inventarioActual" :cargando="cargandoInventario"
                         etiqueta-item="insumos" texto-vacio="No hay materia prima registrada"
                         @actualizar="cargarInventario(true)" @sincronizar="sincronizarAPI">
@@ -39,17 +36,16 @@
                             <td class="text-variety">{{ item.variedad }}</td>
                             <td class="text-quantity">{{ item.cantidadTotal }}</td>
                             <td>
-                                <span class="badge" :class="clasificarEstadoStock(item.cantidadTotal, UMBRAL_MINIMO_TALLOS).badgeClass">
-                                    {{ clasificarEstadoStock(item.cantidadTotal, UMBRAL_MINIMO_TALLOS).label }}
+                                <span class="badge" :class="clasificarEstadoStock(item.cantidadTotal).badgeClass">
+                                    {{ clasificarEstadoStock(item.cantidadTotal).label }}
                                 </span>
                             </td>
-                            <td class="text-date">{{ formatearFecha(item.fechaIngreso) }}</td>
+                            <td class="text-date">{{ formatearFechaVisual(item.fechaIngreso) || '-' }}</td>
                         </template>
                     </InventarioTable>
 
                 </div>
 
-                <!-- PANEL DERECHO -->
                 <VistaPreviaTable :items="datosProcesados" :cargando="cargando" etiqueta-item="variedades encontradas"
                     texto-confirmar="Actualizar Inventario" texto-cargando="Actualizando..." @cancelar="limpiarDatos"
                     @confirmar="confirmarYSubir">
@@ -61,7 +57,7 @@
                     <template #row="{ item }">
                         <td class="text-variety" data-label="Variedad">{{ item.variedad }}</td>
                         <td class="text-quantity" data-label="Cantidad (Tallos)">{{ item.cantidadTotal }}</td>
-                        <td class="text-date" data-label="Fecha Ingreso">{{ item.fechaIngreso }}</td>
+                        <td class="text-date" data-label="Fecha Ingreso">{{ formatearFechaVisual(item.fechaIngreso) || '-' }}</td>
                     </template>
                 </VistaPreviaTable>
 
@@ -73,7 +69,7 @@
 </template>
 
 <script>
-import { useExcel } from '../composables/useExcel.js'
+import { leerExcel, normalizarClaves } from '../utils/excel.js'
 import { useInventario } from '../composables/useInventario.js'
 import MateriaPrimaClient from '../client/MateriaPrimaClient'
 import { useCatalogos } from '../composables/useCatalogos.js'
@@ -83,8 +79,8 @@ import Alertas from '../components/shared/Alertas.vue'
 import InventarioTable from '../components/shared/InventarioTable.vue'
 import VistaPreviaTable from '../components/shared/VistaPreviaTable.vue'
 import { useMensajes } from '../composables/useMensajes.js'
-import { obtenerFechaHoy, formatearFecha } from '../utils/date.js'
-import { UMBRAL_MINIMO_TALLOS, clasificarEstadoStock } from '../utils/stockAlerts.js'
+import { obtenerFechaHoy, formatearFechaVisual } from '../utils/date.js'
+import { clasificarEstadoStock, construirAlertaStockCritico } from '../utils/stockAlerts.js'
 import { SunIcon } from '@heroicons/vue/24/outline'
 
 export default {
@@ -99,7 +95,6 @@ export default {
 
     setup() {
         const { mensaje, mostrarMensaje } = useMensajes()
-        const { leerExcel, normalizarClaves } = useExcel()
         const catalogos = useCatalogos()
 
         const { inventarioActual, cargandoInventario, cargarInventario, sincronizarAPI } = useInventario({
@@ -110,23 +105,19 @@ export default {
         })
 
         return {
-            mensaje, mostrarMensaje, leerExcel, normalizarClaves, catalogos, formatearFecha,
+            mensaje, mostrarMensaje, leerExcel, normalizarClaves, catalogos, formatearFechaVisual,
             inventarioActual, cargandoInventario, cargarInventario, sincronizarAPI,
-            UMBRAL_MINIMO_TALLOS, clasificarEstadoStock
+            clasificarEstadoStock
         }
     },
 
     computed: {
         alertaStockCritico() {
-            if (!this.inventarioActual || !this.inventarioActual.length) return null
-            const bajoStock = this.inventarioActual.filter(
-                (item) => Number(item.cantidadTotal || 0) < this.UMBRAL_MINIMO_TALLOS
-            )
-            if (bajoStock.length === 0) return null
-            return {
-                tipo: 'warning',
-                texto: `Alerta de Stock: ${bajoStock.length} variedad(es) se encuentran por debajo del umbral mínimo permitido (${this.UMBRAL_MINIMO_TALLOS} tallos).`
-            }
+            return construirAlertaStockCritico(this.inventarioActual, {
+                campoCantidad: 'cantidadTotal',
+                etiquetaItem: 'variedad(es)',
+                etiquetaUnidad: 'tallos'
+            })
         }
     },
 
@@ -142,8 +133,6 @@ export default {
     },
 
     methods: {
-        // ── Excel ──
-
         async procesarArchivo(file) {
             try {
                 if (!file) return
@@ -162,7 +151,6 @@ export default {
             }
         },
 
-        // ── Procesamiento ──
         procesarDatos(data) {
             const resumen = {}
             data.forEach((fila) => {
@@ -187,13 +175,11 @@ export default {
             return Object.values(resumen)
         },
 
-        // ── Limpiar ──
         limpiarDatos() {
             this.datosProcesados = []
             this.mostrarMensaje(null, '')
         },
 
-        // ── Guardar ──
         async confirmarYSubir() {
             this.cargando = true
 

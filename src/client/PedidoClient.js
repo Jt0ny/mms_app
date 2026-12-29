@@ -1,17 +1,12 @@
 import axios from "axios";
 import { supabase } from "./supabase";
 import ClienteClient from "./ClienteClient";
-import RecetaClient from "./RecetaClient";
 import { obtenerFechaHoy } from "../utils/date.js";
 import { useCatalogos } from "../composables/useCatalogos.js";
 
-const API_URL = window.__ENV__?.VITE_API_PEDIDOS_URL || import.meta.env.VITE_API_PEDIDOS_URL || 'http://localhost:8060/pedidos';
+const API_URL = window.__ENV__?.VITE_API_PEDIDOS_URL || import.meta.env.VITE_API_PEDIDOS_URL;
 
 export default {
-
-  // ==========================================
-  // HELPERS INTERNOS PARA SINCRONIZACIÓN Y CARGA
-  // ==========================================
 
   async _obtenerCatalogos() {
     const catalogos = useCatalogos();
@@ -71,13 +66,6 @@ export default {
     }
   },
 
-  // ==========================================
-  // MÉTODOS PÚBLICOS
-  // ==========================================
-
-  /**
-   * Sincroniza los pedidos de la API externa (puerto 8060) hacia Supabase.
-   */
   async sincronizarConSupabase() {
     try {
 
@@ -90,7 +78,7 @@ export default {
       }
 
       const huboCambiosCli = await ClienteClient.resolverClientesDePedidos(pedidosExternos);
-      if (huboCambiosCli) {
+      if (huboCambiosCli?.data) {
         const catalogos = useCatalogos();
         await catalogos.obtenerClientes(true);
       }
@@ -98,7 +86,6 @@ export default {
       const { mapClientes, mapRecetas } = await this._obtenerCatalogos();
       await this._resolverRecetasFaltantes(pedidosExternos, mapRecetas);
 
-      // Procesar cada pedido
       const pedidosMap = new Map();
       const detallesToUpsert = [];
 
@@ -151,7 +138,7 @@ export default {
         payload_pedidos: pedidosToUpsert,
         payload_detalles: detallesToUpsert
       });
-      
+
       if (rpcError) throw rpcError;
 
 
@@ -162,13 +149,10 @@ export default {
     }
   },
 
-  /**
-   * Guarda pedidos directamente en Supabase, resolviendo clientes y recetas.
-   */
   async agregarPedido(data) {
     try {
       const huboCambiosCli = await ClienteClient.resolverClientesDePedidos(data);
-      if (huboCambiosCli) {
+      if (huboCambiosCli?.data) {
         const catalogos = useCatalogos();
         await catalogos.obtenerClientes(true);
       }
@@ -212,13 +196,15 @@ export default {
         });
       }
 
-      if (pedidosToInsert.length === 0) return;
+      if (pedidosToInsert.length === 0) {
+        return { success: false, error: new Error('No se encontraron pedidos válidos para guardar') };
+      }
 
       const { error: rpcError } = await supabase.rpc('rpc_sincronizar_pedidos', {
         payload_pedidos: pedidosToInsert,
         payload_detalles: detallesToInsert
       });
-      
+
       if (rpcError) throw rpcError;
 
 

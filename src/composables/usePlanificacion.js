@@ -10,7 +10,6 @@ export function usePlanificacion() {
     const { mensaje, mostrarMensaje, mensajeInline, mostrarMensajeInline } = useMensajes()
     const catalogos = useCatalogos()
 
-    // ── Estado ──────────────────────────────────
     const fechaSeleccionada = ref(obtenerFechaHoy())
     const asignaciones = ref([])
     const todasLasRecetas = ref([])
@@ -19,7 +18,11 @@ export function usePlanificacion() {
     const operadoresActivos = ref([])
     const categoriasRequeridas = ref([])
 
-    // ── Computed ─────────────────────────────────
+    const pedidosOrdenados = ref([])
+    const materiaPrimaStock = ref([])
+    const materialesStock = ref([])
+    const evaluacionConfirmada = ref(null)
+
     const totalRecetasGlobal = computed(() =>
         asignaciones.value.reduce((acc, a) => acc + a.recetas.length, 0)
     )
@@ -27,38 +30,51 @@ export function usePlanificacion() {
         asignaciones.value.reduce((acc, a) => acc + a.stemsTotal, 0)
     )
 
-    // ═══════════════════════════════════════════════
-    // Lógica compleja — Algoritmos y distribución
-    // ═══════════════════════════════════════════════
-
-    // ── Distribución automática ─────────────────
     async function distribuirAutomaticamenteBase() {
         asignaciones.value = []
         gruposRecetaBackup.value = []
         categoriasRequeridas.value = []
+        pedidosOrdenados.value = []
+        evaluacionConfirmada.value = null
+        mostrarMensajeInline(null, '')
 
         try {
-            const categorias = await PlanificacionAlgoritmo.obtenerPedidosAgrupadosPorCategoria(
-                fechaSeleccionada.value
-            )
+            const [agrupacion, recetasRes, mpRes, matRes] = await Promise.all([
+                PlanificacionAlgoritmo.obtenerPedidosAgrupadosPorCategoria(fechaSeleccionada.value),
+                catalogos.obtenerRecetas(true),
+                catalogos.obtenerMateriaPrima(true),
+                catalogos.obtenerMateriales(true)
+            ])
 
-            if (!categorias.length) {
+            const categorias = agrupacion?.categorias ?? []
+            const ordenados = agrupacion?.pedidosOrdenados ?? []
+
+            if (!categorias.length || !ordenados.length) {
                 mostrarMensaje('error', `No hay pedidos pendientes para el ${fechaSeleccionada.value}.`)
                 return false
             }
 
+            if (recetasRes?.success !== false) {
+                todasLasRecetas.value = recetasRes?.data ?? []
+            }
+            materiaPrimaStock.value = mpRes?.success !== false ? (mpRes?.data ?? []) : []
+            materialesStock.value = matRes?.success !== false ? (matRes?.data ?? []) : []
+
             categoriasRequeridas.value = categorias
-            return true // indica que puede abrir el wizard
+            pedidosOrdenados.value = ordenados
+            return true
         } catch (err) {
             console.error('Error al iniciar distribución:', err)
-            mostrarMensaje('error', 'Error al obtener pedidos. Intenta de nuevo.')
+            mostrarMensaje('error', 'Error al obtener pedidos o inventario. Intenta de nuevo.')
             return false
         }
     }
 
-    // ── Confirmar Mapeo y Ejecutar Planificación ──
-    async function confirmarMapeoYPlanificarBase(mapeo) {
+    async function confirmarMapeoYPlanificarBase(payloadMapeo) {
         try {
+            const mapeoAjustado = payloadMapeo?.mapeoAjustado || payloadMapeo
+            const evaluacion = payloadMapeo?.evaluacion || null
+
             const responseOp = await catalogos.obtenerOperadores()
             const operadores = responseOp?.data ?? []
 
@@ -67,10 +83,13 @@ export function usePlanificacion() {
                 return false
             }
             operadoresActivos.value = operadores
+            evaluacionConfirmada.value = evaluacion
+
+            const pedidosAIncluir = evaluacion?.pedidosPlanificables || pedidosOrdenados.value
 
             const resultado = PlanificacionAlgoritmo.asignarYDistribuir(
-                categoriasRequeridas.value,
-                mapeo,
+                pedidosAIncluir,
+                mapeoAjustado,
                 todasLasRecetas.value,
                 operadoresActivos.value
             )
@@ -78,11 +97,19 @@ export function usePlanificacion() {
             asignaciones.value = resultado.asignaciones
             gruposRecetaBackup.value = resultado.gruposRecetaBackup
 
-            mostrarMensaje(
-                'exito',
-                `${resultado.gruposRecetaBackup.length} recetas de producción distribuidas entre ${asignaciones.value.length} operadores según la carga de stems.`,
-                7000
-            )
+            if (evaluacion?.estadoGlobal === 'parcial') {
+                mostrarMensaje(
+                    'warning',
+                    `Planificación parcial: se distribuyeron ${evaluacion.pedidosPlanificables.length} de ${evaluacion.totalPedidos} pedido(s) completos entre ${asignaciones.value.length} operador(es).`,
+                    7000
+                )
+            } else {
+                mostrarMensaje(
+                    'exito',
+                    `Distribución lista: ${resultado.gruposRecetaBackup.length} receta(s) de producción distribuidas entre ${asignaciones.value.length} operador(es) según la cantidad de tallos.`,
+                    6000
+                )
+            }
             return true
         } catch (err) {
             console.error('Error al distribuir:', err)
@@ -91,7 +118,6 @@ export function usePlanificacion() {
         }
     }
 
-    // ── Excluir Operador (Ausencia) ─────────────
     function excluirOperadorBase(idx) {
         const asig = asignaciones.value[idx]
         if (!asig || !asig.operador) return
@@ -113,42 +139,9 @@ export function usePlanificacion() {
         }
     }
 
-    // ── Recalcular pedidos y stems ───────────────
-    function recalcularPedidosYStemsBase(idx) {
-        const asig = asignaciones.value[idx]
-        if (!asig) return
-
-        asig.stemsTotal = asig.recetas.reduce((acc, r) => acc + (parseInt(r.cantidad) || 0), 0)
-
-        const pedidosMapa = new Map()
-        asig.recetas.forEach(r => {
-            const grupo = gruposRecetaBackup.value.find(g => g.recetaId === r.recetaId)
-            if (grupo && grupo.pedidos) {
-                grupo.pedidos.forEach(p => {
-                    const key = `${p.pedidoId}-${p.categoria}`
-                    if (pedidosMapa.has(key)) {
-                        pedidosMapa.get(key).stems += p.stems
-                    } else {
-                        pedidosMapa.set(key, {
-                            pedidoId: p.pedidoId,
-                            cliente: p.cliente,
-                            categoria: p.categoria || '',
-                            stems: p.stems
-                        })
-                    }
-                })
-            }
-        })
-        asig.pedidosAsignados = Array.from(pedidosMapa.values())
-    }
-
-    // ── Guardar todo ────────────────────────────
-    async function guardarTodasBase(mapeoSeleccionado) {
+    async function guardarTodasBase() {
         const validas = asignaciones.value.filter(a => a.recetas.length > 0)
-        if (!validas.length) {
-            mostrarMensajeInline('error', 'No hay recetas asignadas para guardar.')
-            return false
-        }
+        mostrarMensajeInline(null, '')
 
         try {
             const resultado = await PlanificacionAlgoritmo.crearPlanificacionesMasivas(
@@ -159,25 +152,36 @@ export function usePlanificacion() {
                         nombre: r.nombre,
                         cantidad: parseInt(r.cantidad) || 1
                     })),
+                    pedidosAsignados: a.pedidosAsignados || [],
                     stemsTotal: a.stemsTotal
                 })),
                 fechaSeleccionada.value,
-                mapeoSeleccionado
+                evaluacionConfirmada.value
             )
 
-            if (resultado.fallidos.length === 0) {
+            if (resultado.success && resultado.fallidos.length === 0) {
                 mostrarMensaje('exito', 'Todas las planificaciones se han guardado correctamente', DURACION_EXITO)
                 asignaciones.value = []
                 gruposRecetaBackup.value = []
                 categoriasRequeridas.value = []
+                pedidosOrdenados.value = []
+                evaluacionConfirmada.value = null
                 return true
             } else {
-                const nombres = resultado.fallidos.map(f => `${f.nombre}: ${f.motivo}`).join(' · ')
-                mostrarMensajeInline(
-                    'error',
-                    `${resultado.exitosos} guardadas. ⚠️ No guardadas: ${nombres}`,
-                    0
-                )
+                if (resultado.code === 'STOCK_INSUFICIENTE') {
+                    mostrarMensajeInline(
+                        'error',
+                        'El inventario cambió antes de guardar y ya no cubre la planificación. Vuelve a distribuir para actualizar al stock disponible.',
+                        0
+                    )
+                } else {
+                    const nombres = resultado.fallidos.map(f => `${f.nombre}: ${f.motivo}`).join(' · ')
+                    mostrarMensajeInline(
+                        'error',
+                        nombres || resultado.error || 'No se pudieron guardar las planificaciones.',
+                        0
+                    )
+                }
                 return false
             }
         } catch (err) {
@@ -186,10 +190,6 @@ export function usePlanificacion() {
             return false
         }
     }
-
-    // ═══════════════════════════════════════════════
-    // Operaciones simples de datos (usadas por la Page)
-    // ═══════════════════════════════════════════════
 
     async function cargarRecetasInicialesBase() {
         const response = await catalogos.obtenerRecetas()
@@ -214,33 +214,30 @@ export function usePlanificacion() {
     }
 
     return {
-        // Alertas globales (se comparten si es necesario)
         mensaje,
         mostrarMensaje,
         mensajeInline,
         mostrarMensajeInline,
 
-        // Estado del Dominio
         fechaSeleccionada,
         asignaciones,
         todasLasRecetas,
         gruposRecetaBackup,
         planificacionesGuardadas,
-        operadoresActivos,
         categoriasRequeridas,
+        pedidosOrdenados,
+        materiaPrimaStock,
+        materialesStock,
+        evaluacionConfirmada,
 
-        // Computed
         totalRecetasGlobal,
         totalStemsGlobal,
 
-        // Lógica compleja (algoritmos)
         distribuirAutomaticamenteBase,
         confirmarMapeoYPlanificarBase,
         excluirOperadorBase,
-        recalcularPedidosYStemsBase,
         guardarTodasBase,
 
-        // Operaciones simples de datos
         cargarRecetasInicialesBase,
         cargarPlanificacionesDelDiaBase
     }

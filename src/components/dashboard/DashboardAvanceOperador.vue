@@ -17,12 +17,12 @@
             <div v-else class="operadores-list">
                 <div v-for="op in operadoresAvance" :key="op.operadorId" class="operador-item">
                     <div class="op-info">
-                        <span class="op-nombre flex-align-center gap-6">
-                            <UserIcon class="icon-sm" /> {{ op.nombre }}
-                        </span>
-                        <span class="op-stems">
-                            <strong>{{ op.producido }}</strong> / {{ op.planificado }} <small>tallos</small>
-                        </span>
+                            <span class="op-nombre flex-align-center gap-6">
+                                <UserIcon class="icon-sm" /> {{ op.nombre }}
+                            </span>
+                            <span class="op-stems">
+                                <strong>{{ op.producido }}</strong> / {{ op.planificado }} <small>tallos</small>
+                            </span>
                     </div>
 
                     <div class="progress-track lg">
@@ -30,15 +30,15 @@
                             :style="{ width: `${op.porcentaje}%`, background: getProgressColor(op.porcentaje) }"></div>
                     </div>
 
-                    <div class="op-status">
-                        <span :style="{ color: getProgressColor(op.porcentaje) }">
-                            {{ op.porcentaje }}% completado
-                        </span>
+                            <div class="op-status">
+                                <span :style="{ color: getProgressColor(op.porcentaje) }">
+                                    {{ op.porcentaje }}% completado
+                                </span>
+                            </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
 </template>
 
 <script>
@@ -58,14 +58,14 @@ export default {
         }
     },
     methods: {
-        getProgressColor(percentage) {
-            if (percentage >= 100) return 'var(--primary)' // Verde
-            if (percentage >= 70) return 'var(--alert-info-text)'  // Azul
-            if (percentage >= 35) return 'var(--warning)'  // Naranja
-            return 'var(--error)' // Rojo
+            getProgressColor(percentage) {
+                if (percentage >= 100) return 'var(--primary)'
+                if (percentage >= 70) return 'var(--alert-info-text)'
+                if (percentage >= 35) return 'var(--warning)'
+                return 'var(--error)'
+            }
         }
     }
-}
 </script>
 
 <style scoped>

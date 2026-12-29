@@ -142,7 +142,6 @@ export default {
   width: clamp(56px, 12vw, 70px);
 }
 
-/* Tablet portrait: ancho fijo cómodo */
 @media (min-width: 769px) and (max-width: 1024px) {
   .sidebar {
     width: 200px;
@@ -228,7 +227,7 @@ span.hidden-text {
   text-align: left;
 }
 
-.menu-item:hover:not(.disabled) {
+.menu-item:hover {
   background: rgba(255, 255, 255, 0.1);
   color: white;
 }
@@ -239,17 +238,6 @@ span.hidden-text {
   box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
 }
 
-.menu-item.disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.menu-item span:first-child {
-  font-size: clamp(18px, 1.4vw, 20px);
-  min-width: 24px;
-  text-align: center;
-}
-
 .menu-item :deep(svg) {
   width: 24px;
   height: 24px;
@@ -258,7 +246,6 @@ span.hidden-text {
   transition: all 0.3s ease;
 }
 
-/* Colapsado: centra el ícono */
 .sidebar.collapsed .menu-item {
   justify-content: center;
   padding: 12px 8px;
@@ -321,7 +308,7 @@ span.hidden-text {
     font-weight: 500;
   }
 
-  .menu-item:hover:not(.disabled) {
+  .menu-item:hover {
     background: rgba(255, 255, 255, 0.16);
     color: #ffffff;
     border-color: rgba(255, 255, 255, 0.2);

@@ -1,5 +1,5 @@
 <template>
-    <div class="page-container usuarios-page">
+    <div class="page-container usuarios-page viewport-fit">
         <div class="page-content-wrap">
             <div class="page-header">
                 <div>

@@ -14,31 +14,26 @@
 
             <Alertas :mensaje="mensaje" />
 
-            <!-- LAYOUT -->
             <div class="panel-column">
 
-                <!-- FORMULARIO -->
                 <RecetaForm ref="formulario" :receta="nuevaReceta" :categorias="categorias"
                     :totalSeleccionados="totalSeleccionados" :totalMateriales="materialesSeleccionados.length"
                     :totalMateriaPrima="materiaPrimaSeleccionada.length" :guardando="guardandoReceta"
                     @actualizar-receta="nuevaReceta = $event" @guardar="guardarReceta" @cancelar="resetearFormulario" />
 
-                <!-- TABLAS -->
                 <div class="grid-halves">
 
-                    <!-- MATERIALES -->
-                    <RecetaMaterialesList :materiales="materiales" :seleccionados="materialesSeleccionados"
+                    <RecetaInsumosSelector tipo="material" :items="materiales" :seleccionados="materialesSeleccionados"
                         :cargando="cargandoMateriales" @actualizar="cargarMateriales(true)" @alternar="alternarMaterial"
                         @cantidad="actualizarCantidadMaterial" />
 
-                    <!-- MATERIA PRIMA -->
-                    <RecetaMateriaPrimaList :materiaPrima="materiaPrima" :seleccionados="materiaPrimaSeleccionada"
-                        :cargando="cargandoMateriaPrima" @actualizar="cargarMateriaPrima(true)"
-                        @alternar="alternarMateriaPrima" @cantidad="actualizarCantidadMateriaPrima" />
+                    <RecetaInsumosSelector tipo="materia_prima" :items="materiaPrima"
+                        :seleccionados="materiaPrimaSeleccionada" :cargando="cargandoMateriaPrima"
+                        @actualizar="cargarMateriaPrima(true)" @alternar="alternarMateriaPrima"
+                        @cantidad="actualizarCantidadMateriaPrima" />
 
                 </div>
 
-                <!-- LISTA DE RECETAS -->
                 <RecetaList :recetas="todasLasRecetas" :cargando="cargandoRecetas"
                     @actualizar="cargarTodasLasRecetas(true)" @editar="editarReceta" @eliminar="borrarReceta" />
 
@@ -53,18 +48,17 @@ import PedidoClient from '../client/PedidoClient'
 import { useCatalogos } from '../composables/useCatalogos.js'
 
 import RecetaForm from '../components/recetas/RecetaForm.vue'
-import RecetaMaterialesList from '../components/recetas/RecetaMaterialesList.vue'
-import RecetaMateriaPrimaList from '../components/recetas/RecetaMateriaPrimaList.vue'
+import RecetaInsumosSelector from '../components/recetas/RecetaInsumosSelector.vue'
 import RecetaList from '../components/recetas/RecetaList.vue'
 import Alertas from '../components/shared/Alertas.vue'
 import { useMensajes } from '../composables/useMensajes.js'
+import { DURACION_ERROR } from '../utils/alertTimes.js'
 
 export default {
 
     components: {
         RecetaForm,
-        RecetaMaterialesList,
-        RecetaMateriaPrimaList,
+        RecetaInsumosSelector,
         RecetaList,
         Alertas
     },
@@ -129,25 +123,24 @@ export default {
             this.materialesSeleccionados = (receta.materiales || []).map(m => ({ ...m }))
             this.materiaPrimaSeleccionada = (receta.materiaPrima || []).map(m => ({ ...m }))
 
-            // Scroll al inicio del formulario
             if (this.$refs.formulario && this.$refs.formulario.$el) {
                 this.$refs.formulario.$el.scrollIntoView({ behavior: 'smooth' })
             }
         },
 
         async borrarReceta(receta) {
-
             const res = await RecetaClient.eliminarReceta(receta.id)
             if (res.success) {
                 this.cargarTodasLasRecetas(true)
                 this.mostrarMensaje('exito', 'Receta eliminada correctamente')
                 if (this.nuevaReceta.id === receta.id) this.resetearFormulario()
             } else {
-                this.mostrarMensaje('error', 'Error al eliminar la receta')
+                const msg = typeof res.error === 'string' ? res.error : 'Error al eliminar la receta'
+                this.mostrarMensaje('error', msg, DURACION_ERROR)
             }
+            window.scrollTo({ top: 0, behavior: 'smooth' })
         },
 
-        // -- Cargar --
         async cargarMateriales(forceRefresh = false) {
             this.cargandoMateriales = true
             const response = await this.catalogos.obtenerMateriales(forceRefresh)
@@ -196,7 +189,6 @@ export default {
             this.categorias = [...new Set([...categoriasRecetas, ...categoriasPedidos])]
         },
 
-        // -- Selección --
         alternarMaterial(item, seleccionado) {
             if (seleccionado) {
                 this.materialesSeleccionados.push({ id: item.id, nombre: item.nombre, cantidad: 1 })
@@ -229,8 +221,6 @@ export default {
             }
         },
 
-        // -- Validar --
-
         validarFormulario() {
             if (!this.nuevaReceta.nombre || !this.nuevaReceta.categoria || !this.nuevaReceta.instrucciones) {
                 this.mostrarMensaje('error', 'Completa todos los campos')
@@ -244,7 +234,6 @@ export default {
             return true
         },
 
-        // -- Guardar --
         async guardarReceta() {
 
             if (!this.validarFormulario()) {
@@ -272,7 +261,6 @@ export default {
             }
         },
 
-        // -- Reset --
         resetearFormulario() {
 
             this.nuevaReceta = {

@@ -6,7 +6,7 @@
             <span class="upload-hint">.xls / .xlsx</span>
             <input type="file" accept=".xls,.xlsx" class="file-input" :disabled="cargando" @change="procesarSubidaArchivo" />
         </label>
-        <p class="helper-text">Formatos soportados: .xls, .xlsx</p>
+        <p class="form-help mt-3">Formatos soportados: .xls, .xlsx</p>
     </div>
 </template>
 
@@ -87,16 +87,9 @@ export default {
 }
 
 .file-input {
-    display: none; /* oculto, la label activa el input */
+    display: none;
 }
 
-.helper-text {
-    margin-top: 10px;
-    color: var(--text-light);
-    font-size: 13px;
-}
-
-/* En tablet/touch: zona aun más grande */
 @media (pointer: coarse) {
     .upload-zone {
         min-height: 150px;

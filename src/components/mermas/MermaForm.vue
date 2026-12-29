@@ -4,26 +4,21 @@
       <h2 class="form-title-lg">Registrar Merma</h2>
     </div>
 
-    <!-- Alerta informativa del estado de filtrado por planificacion -->
     <Alertas v-if="filtroInfo" :mensaje="filtroInfo" class="mb-4" />
 
     <form @submit.prevent="enviarFormulario" class="merma-form">
-      <!-- Operador Responsable -->
       <MermaOperadorSelector v-model="form.operadorId" :operadores="operadoresLista" />
 
-      <!-- Fecha -->
       <div class="form-group">
         <label class="form-label" for="fecha-merma">Fecha de Registro</label>
         <input id="fecha-merma" v-model="form.fecha" type="date" class="form-input" required />
       </div>
 
-      <!-- Tipo de Merma -->
       <div class="form-group">
         <label class="form-label">Tipo de Merma</label>
         <MermaTipoSelector v-model="form.tipo" />
       </div>
 
-      <!-- Selección del Elemento -->
       <div class="form-group">
         <label class="form-label" for="elemento-merma">Seleccionar {{ nombreTipoElemento }}</label>
         <select id="elemento-merma" v-model="form.referenciaId" class="form-select" required
@@ -38,14 +33,12 @@
         </select>
       </div>
 
-      <!-- Cantidad -->
       <div class="form-group">
         <label class="form-label" for="cantidad-merma">Cantidad</label>
         <input id="cantidad-merma" v-model.number="form.cantidad" type="number" min="1" step="1" class="form-input"
           placeholder="Cantidad perdida" required />
       </div>
 
-      <!-- Motivo -->
       <MermaMotivoSelector v-model:motivo="form.motivo" v-model:otroMotivo="form.otroMotivo" />
 
       <div class="form-actions">
@@ -102,7 +95,7 @@ export default {
       default: false
     }
   },
-  emits: ['guardar', 'cambio-filtro'],
+  emits: ['guardar', 'cambio-filtro', 'notificar'],
   data() {
     return {
       form: {
@@ -173,12 +166,18 @@ export default {
   },
   methods: {
     enviarFormulario() {
-      if (!this.form.operadorId || !this.form.referenciaId || !this.form.cantidad || this.form.cantidad <= 0 || !this.form.motivo) {
+      if (!this.form.operadorId) {
+        this.$emit('notificar', { tipo: 'error', texto: 'Selecciona un operador responsable.' })
         return
       }
-      const motivoFinal = this.form.motivo === 'Otro' ? this.form.otroMotivo : this.form.motivo
+      const motivoFinal = this.form.motivo === 'Otro'
+        ? String(this.form.otroMotivo || '').trim()
+        : this.form.motivo
+      if (!this.form.referenciaId || !this.form.cantidad || this.form.cantidad <= 0 || !motivoFinal) {
+        this.$emit('notificar', { tipo: 'error', texto: 'Completa todos los campos requeridos de la merma.' })
+        return
+      }
 
-      // Encontrar el nombre del operador
       const opObj = this.operadoresLista.find(o => o.id === this.form.operadorId)
 
       const payload = {
@@ -201,7 +200,7 @@ export default {
       this.form.cantidad = null
       this.form.motivo = ''
       this.form.otroMotivo = ''
-      // Conservamos el operador y la fecha para facilitar cargas consecutivas
+
     }
   }
 }

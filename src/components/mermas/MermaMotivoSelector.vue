@@ -1,7 +1,5 @@
-<!-- MermaMotivoSelector.vue -->
 <template>
     <div>
-        <!-- Selector Principal de Motivo -->
         <div class="form-group">
             <label class="form-label" for="motivo-merma">Motivo de la Merma</label>
             <select id="motivo-merma" :value="motivo" @change="actualizarMotivo($event.target.value)"
@@ -15,7 +13,6 @@
             </select>
         </div>
 
-        <!-- Detalle condicional de Otro Motivo -->
         <div class="form-group mt-4" v-if="motivo === 'Otro'">
             <label class="form-label" for="otro-motivo-merma">Especificar Motivo</label>
             <input id="otro-motivo-merma" :value="otroMotivo" @input="$emit('update:otroMotivo', $event.target.value)"
@@ -41,7 +38,6 @@ export default {
     methods: {
         actualizarMotivo(valor) {
             this.$emit('update:motivo', valor);
-            // Si cambia el motivo y ya no es 'Otro', limpiamos el campo de especificación
             if (valor !== 'Otro') {
                 this.$emit('update:otroMotivo', '');
             }

@@ -60,16 +60,3 @@ export default {
     emits: ['actualizar', 'sincronizar']
 }
 </script>
-
-<style scoped>
-@media (max-width: 768px) {
-    .data-card-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .btn-header-outline {
-        width: 100%;
-    }
-}
-</style>

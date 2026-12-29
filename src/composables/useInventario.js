@@ -34,7 +34,7 @@ export function useInventario({ obtenerDatos, sincronizar, nombreModulo, mostrar
             }
 
             cargandoInventario.value = true
-            mostrarMensaje('info', ' Sincronizando con la API externa...', 0)
+            mostrarMensaje('info', 'Sincronizando con la API externa...', 0)
 
             const response = await sincronizar()
 

@@ -35,12 +35,6 @@ export default {
 
     emits: ['update:modelValue'],
 
-    computed: {
-        modelo() {
-            return this.modelValue;
-        }
-    },
-
     methods: {
         seleccionarRol(rol) {
             this.$emit('update:modelValue', rol);
@@ -48,5 +42,3 @@ export default {
     }
 };
 </script>
-<style scoped>
-</style>

@@ -1,8 +1,6 @@
 <template>
   <div class="container-nav">
     <nav class="navbar">
-
-      <!-- Logo -->
       <div class="logo" aria-label="Gestión de manufactura">
         <img src="../../assets/logo.png" alt="Logo Florícola" class="logo-img" />
         <div class="logo-copy">
@@ -11,14 +9,11 @@
         </div>
       </div>
 
-      <!-- Menú-->
       <ul class="menu">
         <li class="active">Gestion de manufactura</li>
       </ul>
 
-      <!-- Acciones / Usuario -->
       <div class="acciones">
-        <!-- Usuario Logueado (Bloque Fijo) -->
         <div v-if="isLogged" class="user-profile-block">
           <div class="user-profile-info">
             <span class="user-profile-name">{{ usuarioNombre }}</span>
@@ -29,11 +24,9 @@
           </button>
         </div>
 
-        <!-- Usuario No Logueado -->
         <div v-else class="user-profile-block">
           <div class="user-profile-info">
             <span class="user-profile-name">Identificarse</span>
-            <!--<span class="user-profile-role">Iniciar sesión</span>-->
           </div>
           <button class="login-icon-btn" @click="onAction" title="Ingresar">
             <ArrowLeftOnRectangleIcon class="icon-lg" />
@@ -75,7 +68,6 @@ export default {
 </script>
 
 <style scoped>
-/* User Profile Block Styles */
 .user-profile-block {
   display: flex;
   align-items: center;
@@ -122,17 +114,13 @@ export default {
 
 .logout-icon-btn:hover {
   background: rgba(239, 68, 68, 0.15);
-  /* bg-red-500 tint */
   color: var(--color-logout-hover);
-  /* text-red-300 */
   border-color: rgba(239, 68, 68, 0.3);
 }
 
 .login-icon-btn:hover {
   background: rgba(16, 185, 129, 0.15);
-  /* bg-green-500 tint */
   color: var(--color-login-hover);
-  /* text-green-300 */
   border-color: rgba(16, 185, 129, 0.3);
 }
 
@@ -247,7 +235,7 @@ export default {
   }
 
   .menu {
-    display: none; /* Hide redundant label on mobile/tablet */
+    display: none;
   }
 
   .logo {

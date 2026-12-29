@@ -1,8 +1,5 @@
 import { supabase } from './supabase'
-import { UMBRAL_MINIMO_TALLOS, UMBRAL_MINIMO_MATERIALES } from '../utils/stockAlerts.js'
-
-
-// --- FUNCIONES PRIVADAS COMPARTIDAS ---
+import { UMBRAL_MINIMO_STOCK } from '../utils/stockAlerts.js'
 
 async function _queryPedidos(fecha) {
     const { data: pedidosHoy, error } = await supabase
@@ -10,6 +7,7 @@ async function _queryPedidos(fecha) {
         .select(`
             id, 
             fecha_pedido,
+            fecha_creacion,
             estado,
             cliente_facturacion:cliente_facturacion_id(nombre),
             pedido_detalles(
@@ -40,13 +38,12 @@ async function _queryProduccion(fecha) {
 }
 
 export default {
-    // Obtiene los datos completos del dashboard para una fecha dada.
     async obtenerDatosDashboard(fecha) {
         try {
             const { data, error } = await supabase.rpc('rpc_obtener_kpis_dashboard', {
                 p_fecha: fecha,
-                p_umbral_tallos: UMBRAL_MINIMO_TALLOS,
-                p_umbral_materiales: UMBRAL_MINIMO_MATERIALES
+                p_umbral_tallos: UMBRAL_MINIMO_STOCK,
+                p_umbral_materiales: UMBRAL_MINIMO_STOCK
             })
 
             if (error) throw error
@@ -61,11 +58,8 @@ export default {
         }
     },
 
-    // Evalúa la producción del día y completa automáticamente los pedidos pendientes que puedan ser cubiertos.
-    // Este método solo ejecuta side-effects (escrituras) en la base de datos.
     async autoCompletarPedidos(fecha) {
         try {
-            // Reutilizar queries compartidas
             const [pedidosHoy, produccionesHoy] = await Promise.all([
                 _queryPedidos(fecha),
                 _queryProduccion(fecha)
@@ -73,7 +67,6 @@ export default {
 
             if (!pedidosHoy || !produccionesHoy) return { success: true };
 
-            // Sumar producción total del día agrupada por categoría
             const produccionPorCategoria = new Map();
             produccionesHoy.forEach(prod => {
                 if (prod.produccion_detalle) {
@@ -89,7 +82,7 @@ export default {
                 }
             });
 
-            // Restar la producción ya consumida por pedidos que YA están completados
+            // Descontar tallos ya consumidos por pedidos completados
             const pedidosCompletadosHoy = pedidosHoy.filter(p => p.estado === 'Completado');
             for (const pedido of pedidosCompletadosHoy) {
                 for (const det of (pedido.pedido_detalles || [])) {
@@ -101,8 +94,14 @@ export default {
                 }
             }
 
-            // Evaluar pedidos pendientes
-            const pedidosPendientes = pedidosHoy.filter(p => p.estado === 'Pendiente');
+            // Priorizar atrasados por antigüedad 
+            const pedidosPendientes = pedidosHoy
+                .filter(p => p.estado === 'Pendiente')
+                .sort((a, b) => {
+                    const cmpFecha = String(a.fecha_pedido || '').localeCompare(String(b.fecha_pedido || ''));
+                    if (cmpFecha !== 0) return cmpFecha;
+                    return String(a.fecha_creacion || '').localeCompare(String(b.fecha_creacion || ''));
+                });
             const idsParaCompletar = [];
 
             for (const pedido of pedidosPendientes) {
@@ -128,7 +127,7 @@ export default {
 
                     if (todoCubierto) {
                         idsParaCompletar.push(pedido.id);
-                        // Descontar la producción utilizada para este pedido de la "bolsa"
+                        // Descontar del saldo disponible de producción
                         pedidoPorCategoria.forEach((stemsPedidos, cat) => {
                             const stemsActuales = produccionPorCategoria.get(cat) || 0;
                             produccionPorCategoria.set(cat, Math.max(0, stemsActuales - stemsPedidos));
@@ -137,7 +136,6 @@ export default {
                 }
             }
 
-            // Actualizar en Supabase los pedidos que ya están cubiertos
             if (idsParaCompletar.length > 0) {
                 const { error } = await supabase
                     .from('pedidos')

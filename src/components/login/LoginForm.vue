@@ -57,7 +57,7 @@ export default {
             this.cargando = false
 
             if (response.success) {
-                this.mostrarMensaje(null, '', 0) // Clear message
+                this.mostrarMensaje(null, '', 0)
                 this.$emit('ingresar', response.data)
             } else if (response.errorTipo === 'credenciales') {
                 this.mostrarMensaje('error', 'Email o contraseña incorrectos.')

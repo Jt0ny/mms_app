@@ -1,10 +1,9 @@
 <template>
 	<div class="operadores-panel">
-		<!-- Cabecera del operador -->
 		<div class="operadores-header">
 			<div>
 				<h2>{{ asig.operador.nombre }}</h2>
-				<p>{{ asig.stemsTotal }} stems asignados</p>
+				<p>{{ asig.stemsTotal }} tallos asignados</p>
 			</div>
 			<div class="header-actions">
 				<span class="operador-rol">Operador</span>
@@ -15,7 +14,6 @@
 		</div>
 
 		<div class="operadores-body">
-			<!-- Tabla de recetas asignadas -->
 			<div class="summary-recetas-col">
 				<span class="summary-label">Recetas ({{ asig.recetas.length }})</span>
 
@@ -26,41 +24,32 @@
 						<tr>
 							<th>Receta</th>
 							<th>Categoría</th>
-							<th>Stems</th>
-							<th></th>
+							<th class="text-right">Tallos</th>
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="(r, ri) in asig.recetas" :key="r.recetaId">
+						<tr v-for="r in asig.recetas" :key="r.recetaId">
 							<td class="receta-nombre-cell">{{ r.nombre }}</td>
 							<td class="receta-cat-cell">{{ r.categoria || '—' }}</td>
-							<td class="cantidad-cell">
-								<input v-model.number="r.cantidad" type="number" min="1" class="cantidad-input"
-									@change="$emit('recalcular', idx)" />
-							</td>
-							<td>
-								<button class="btn-quitar" type="button" title="Quitar"
-									@click="$emit('quitar-receta', { idx, ri })"><XMarkIcon class="icon-sm" /></button>
-							</td>
+							<td class="cantidad-cell text-right">{{ r.cantidad }}</td>
 						</tr>
 					</tbody>
 				</table>
 			</div>
 
-			<!-- Pedidos atendidos por este operador -->
 			<div class="summary-pedidos-col">
 				<span class="summary-label">Pedidos Atendidos ({{ asig.pedidosAsignados ? asig.pedidosAsignados.length : 0
 				}})</span>
 				<span v-if="!asig.pedidosAsignados || !asig.pedidosAsignados.length" class="summary-none">Sin pedidos
 					asignados</span>
-				<div v-else class="pedidos-tabla-wrapper">
+				<div v-else class="pedidos-tabla-wrapper custom-scrollbar">
 					<table class="pedidos-tabla">
 						<thead>
 							<tr>
 								<th>Pedido</th>
 								<th>Cliente</th>
 								<th>Categoría</th>
-								<th class="text-right">Stems</th>
+								<th class="text-right">Tallos</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -81,6 +70,7 @@
 
 <script>
 import { XMarkIcon } from '@heroicons/vue/24/outline'
+
 export default {
 	name: 'PlanificacionOperadorCard',
 	components: {
@@ -93,25 +83,10 @@ export default {
 			validator: (value) => {
 				return value !== null && typeof value === 'object' && 'operador' in value && Array.isArray(value.recetas)
 			}
-		},
-		idx: {
-			type: Number,
-			required: true
-		},
-		todasLasRecetas: {
-			type: Array,
-			required: true
 		}
 	},
-	emits: ['quitar-receta', 'agregar-receta', 'recalcular', 'excluir-operador'],
-	computed: {
-		recetasDisponibles() {
-			const yaAsignadas = new Set(this.asig.recetas.map(r => r.recetaId))
-			return this.todasLasRecetas.filter(r => !yaAsignadas.has(r.id))
-		}
-	}
+	emits: ['excluir-operador']
 }
-
 </script>
 
 <style scoped>
@@ -140,8 +115,6 @@ export default {
 	flex-direction: column;
 	gap: 18px;
 }
-
-
 
 .operadores-header h2 {
 	margin: 0;
@@ -197,8 +170,6 @@ export default {
 	gap: 6px;
 }
 
-
-
 .summary-none {
 	color: var(--text-light);
 	font-style: italic;
@@ -222,6 +193,10 @@ export default {
 	border-bottom: 1px solid var(--border);
 }
 
+.recetas-tabla thead th.text-right {
+	text-align: right;
+}
+
 .recetas-tabla tbody tr+tr td {
 	border-top: 1px solid var(--border-light);
 }
@@ -243,66 +218,7 @@ export default {
 
 .cantidad-cell {
 	width: 90px;
-}
-
-.cantidad-input {
-	width: 76px;
-	padding: 6px 10px;
-	border: 1px solid var(--border);
-	border-radius: 8px;
-	font-size: 14px;
-	text-align: center;
-	color: var(--text-h);
-	background: var(--bg-secondary);
-	outline: none;
-	transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.cantidad-input:focus {
-	border-color: var(--primary);
-	box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
-	background: var(--bg);
-}
-
-.btn-quitar {
-	border: none;
-	background: none;
-	color: var(--text-light);
-	cursor: pointer;
-	font-size: 15px;
-	min-width: 44px;
-	min-height: 44px;
-	padding: 8px 10px;
-	border-radius: 6px;
-	transition: color 0.15s, background 0.15s;
-}
-
-.btn-quitar:hover {
-	color: var(--alert-error-text);
-	background: var(--alert-error-bg);
-}
-
-.agregar-receta-wrap {
-	padding-top: 4px;
-}
-
-.select-receta {
-	width: 100%;
-	padding: 8px 12px;
-	border: 1.5px dashed var(--border);
-	border-radius: 10px;
-	background: var(--bg-secondary);
-	color: var(--text-light);
-	font-size: 13px;
-	cursor: pointer;
-	outline: none;
-	transition: border-color 0.15s, background 0.15s;
-}
-
-.select-receta:hover,
-.select-receta:focus {
-	border-color: var(--primary);
-	background: var(--bg);
+	font-weight: 700;
 	color: var(--text-h);
 }
 
@@ -323,20 +239,6 @@ export default {
 	background: var(--bg);
 }
 
-/* Scrollbar styling for a premium look */
-.pedidos-tabla-wrapper::-webkit-scrollbar {
-	width: 6px;
-}
-
-.pedidos-tabla-wrapper::-webkit-scrollbar-track {
-	background: transparent;
-}
-
-.pedidos-tabla-wrapper::-webkit-scrollbar-thumb {
-	background: var(--border);
-	border-radius: 99px;
-}
-
 .pedidos-tabla {
 	width: 100%;
 	border-collapse: collapse;
@@ -352,6 +254,10 @@ export default {
 	font-weight: 700;
 	padding: 4px 8px 8px;
 	border-bottom: 1px dashed var(--border);
+}
+
+.pedidos-tabla thead th.text-right {
+	text-align: right;
 }
 
 .pedidos-tabla tbody tr+tr td {
@@ -383,8 +289,6 @@ export default {
 .pedido-stems-cell {
 	font-weight: 700;
 }
-
-
 
 @media (max-width: 768px) {
 	.operadores-header {

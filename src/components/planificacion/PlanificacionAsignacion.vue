@@ -1,6 +1,5 @@
 <template>
 	<div class="header-actions">
-		<!-- Selector de fecha -->
 			<div class="fecha-group">
 				<label class="fecha-label" for="plan-fecha">Fecha de pedidos</label>
 				<input id="plan-fecha" :value="fechaSeleccionada" type="date" class="fecha-input"

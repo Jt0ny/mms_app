@@ -1,14 +1,14 @@
 <template>
     <div class="tipo-selector">
-        <button type="button" :class="['tipo-btn', { active: modelValue === 'materia_prima' }]"
+        <button type="button" :class="['tipo-btn', 'text-truncate', { active: modelValue === 'materia_prima' }]"
             @click="$emit('update:modelValue', 'materia_prima')">
             <SunIcon class="icon-sm icon-inline" /> Materia Prima
         </button>
-        <button type="button" :class="['tipo-btn', { active: modelValue === 'material' }]"
+        <button type="button" :class="['tipo-btn', 'text-truncate', { active: modelValue === 'material' }]"
             @click="$emit('update:modelValue', 'material')">
             <CubeIcon class="icon-sm icon-inline" /> Material
         </button>
-        <button type="button" :class="['tipo-btn', { active: modelValue === 'producto_terminado' }]"
+        <button type="button" :class="['tipo-btn', 'text-truncate', { active: modelValue === 'producto_terminado' }]"
             @click="$emit('update:modelValue', 'producto_terminado')">
             <SparklesIcon class="icon-sm icon-inline" /> Prod. Terminado
         </button>
@@ -48,9 +48,6 @@ export default {
   color: var(--text-light);
   cursor: pointer;
   transition: all 0.2s ease;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
   width: 100%;
 }
 

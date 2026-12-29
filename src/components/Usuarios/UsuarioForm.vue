@@ -1,19 +1,23 @@
 <template>
-    <form class="data-card" @submit.prevent="guardar">
+    <form class="data-card stretch-form" @submit.prevent="guardar">
 
         <div class="data-card-header">
             <div class="flex-align-center gap-14">
-                <span class="form-icon flex-align-center"><UserIcon class="icon-lg text-white" /></span>
+                <span class="form-icon flex-align-center">
+                    <UserIcon class="icon-lg text-white" />
+                </span>
                 <div>
                     <h2>{{ modoCambioContrasena ? 'Cambiar Contraseña' : 'Agregar Usuario' }}</h2>
                     <p class="data-card-subtitle">
-                        {{ modoCambioContrasena ? 'Ingresa la nueva contraseña para el usuario seleccionado' : 'Completa los campos para registrar un nuevo acceso' }}
+                        {{ modoCambioContrasena
+                            ? 'Ingresa la nueva contraseña para el usuario seleccionado'
+                            : 'Completa los campos para registrar un nuevo acceso' }}
                     </p>
                 </div>
             </div>
         </div>
 
-        <div class="form-body">
+        <div class="form-body stretch-form-body">
             <label>Nombre<input class="form-input" v-model.trim="nombre" type="text" autocomplete="username"
                     placeholder="Nombre de usuario" :disabled="modoCambioContrasena" />
             </label>
@@ -27,18 +31,19 @@
                     :placeholder="modoCambioContrasena ? 'Ingresa la nueva contraseña (mín. 6 caracteres)' : 'Contraseña segura'" />
             </label>
 
-            <UsuarioRol :modelValue="rol" :roles="roles"
-                @update:modelValue="!modoCambioContrasena && (rol = $event)" />
+            <UsuarioRol :modelValue="rol" :roles="roles" @update:modelValue="!modoCambioContrasena && (rol = $event)" />
 
             <Alertas :mensaje="mensaje" />
 
-            <button type="submit" class="btn btn-primary" :disabled="guardando">
-                {{ guardando ? 'Guardando...' : (modoCambioContrasena ? 'Actualizar contraseña' : 'Guardar usuario') }}
-            </button>
-            <button v-if="modoCambioContrasena" type="button" class="btn btn-secondary" :disabled="guardando"
-                @click="cancelarEdicion">
-                Cancelar
-            </button>
+            <div class="form-footer-btns form-footer-bottom">
+                <button type="submit" class="btn btn-primary" :disabled="guardando">
+                    {{ guardando ? 'Guardando...' : (modoCambioContrasena ? 'Actualizar contraseña' : 'Guardar usuario') }}
+                </button>
+                <button v-if="modoCambioContrasena" type="button" class="btn btn-secondary" :disabled="guardando"
+                    @click="cancelarEdicion">
+                    Cancelar
+                </button>
+            </div>
         </div>
     </form>
 </template>
@@ -186,12 +191,14 @@ export default {
 </script>
 
 <style scoped>
-
-/* ── Cuerpo del formulario ── */
 .form-body {
-    display: grid;
     gap: 16px;
     padding: 24px;
+}
+
+.form-footer-btns {
+    display: grid;
+    gap: 12px;
 }
 
 .form-body label {
@@ -201,5 +208,4 @@ export default {
     font-weight: 600;
     color: var(--text-h);
 }
-
 </style>

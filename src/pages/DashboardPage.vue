@@ -1,7 +1,6 @@
 <template>
     <div class="page-container dashboard-page">
         <div class="page-content-wrap">
-            <!-- Encabezado con selector de fecha histórica -->
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Panel de Control</h1>
@@ -9,7 +8,7 @@
                         <span v-if="esHoy">Monitoreo de producción, inventarios y mermas en tiempo real</span>
                         <span v-else class="subtitle-historico">
                             Visualizando datos históricos del <strong>{{ formatearFechaVisual(fechaSeleccionada)
-                                }}</strong>
+                            }}</strong>
                         </span>
                     </p>
                 </div>
@@ -30,29 +29,22 @@
 
             <Alertas :mensaje="mensaje" />
 
-            <!-- Alertas Críticas de Stock Reutilizando el Componente Alertas -->
             <div class="alertas-stock-wrap" v-if="alertasStock.length > 0">
                 <Alertas v-for="(alerta, index) in alertasStock" :key="index" :mensaje="alerta"
                     class="dashboard-alerta-item" />
             </div>
 
-            <!-- KPIs Principales -->
             <DashboardKPIs :totalProcesadoStems="kpis.totalProcesadoStems || 0"
-                :totalPlanificadoStems="kpis.totalPlanificadoStems || 0"
-                :demandaStems="kpis.demandaStems || kpis.totalPedidosStems || 0"
+                :totalPlanificadoStems="kpis.totalPlanificadoStems || 0" :demandaStems="kpis.demandaStems || 0"
                 :demandaPedidosCount="kpis.demandaPedidosCount || 0" :totalAlertasStock="alertasStock.length" />
 
-            <!-- Layout de Gráficos e Indicadores -->
             <div class="grid-halves">
-                <!-- Avance de Operadores -->
                 <DashboardAvanceOperador :operadoresAvance="avanceOperadores" :cargando="cargando" />
 
-                <!-- Distribución y Análisis de Mermas -->
                 <DashboardDistribucionMermas :mermasMotivos="mermasMotivos" :topMermasInsumos="topMermasInsumos"
                     :cargando="cargando" />
 
-                <!-- Estado de Pedidos de la Fecha -->
-                <DashboardEstadoPedidos :pedidos="estadoPedidos" :cargando="cargando" class="pedidos-widget" />
+                <DashboardEstadoPedidos :pedidos="estadoPedidos" :cargando="cargando" class="pedidos-widget col-span-full" />
             </div>
         </div>
     </div>
@@ -65,7 +57,7 @@ import DashboardKPIs from '../components/dashboard/DashboardKPIs.vue'
 import DashboardAvanceOperador from '../components/dashboard/DashboardAvanceOperador.vue'
 import DashboardDistribucionMermas from '../components/dashboard/DashboardDistribucionMermas.vue'
 import DashboardEstadoPedidos from '../components/dashboard/DashboardEstadoPedidos.vue'
-import { obtenerFechaHoy } from '../utils/date.js'
+import { obtenerFechaHoy, formatearFechaVisual } from '../utils/date.js'
 import { useMensajes } from '../composables/useMensajes.js'
 import { ArrowPathIcon } from '@heroicons/vue/24/outline'
 
@@ -81,7 +73,7 @@ export default {
     },
     setup() {
         const { mensaje, mostrarMensaje } = useMensajes()
-        return { mensaje, mostrarMensaje }
+        return { mensaje, mostrarMensaje, formatearFechaVisual }
     },
     data() {
         const hoy = obtenerFechaHoy()
@@ -117,7 +109,6 @@ export default {
 
             const fechaConsulta = this.fechaSeleccionada || this.fechaHoy
 
-            // 1. Ejecutar las reglas de negocio de auto-completar solo si se consulta el día de hoy
             if (fechaConsulta === this.fechaHoy) {
                 const autoRes = await DashboardClient.autoCompletarPedidos(fechaConsulta)
                 if (autoRes && !autoRes.success) {
@@ -125,7 +116,6 @@ export default {
                 }
             }
 
-            // 2. Traer la información puramente para lectura (Read-only) para la fecha seleccionada
             const response = await DashboardClient.obtenerDatosDashboard(fechaConsulta)
 
             if (response.success) {
@@ -145,24 +135,12 @@ export default {
         volverAHoy() {
             this.fechaSeleccionada = this.fechaHoy
             this.cargarDatosDashboard()
-        },
-        formatearFechaVisual(fechaStr) {
-            if (!fechaStr) return ''
-            const parts = fechaStr.split('-')
-            if (parts.length === 3) {
-                return `${parts[2]}/${parts[1]}/${parts[0]}`
-            }
-            return fechaStr
         }
     }
 }
 </script>
 
 <style scoped>
-.filter-date {
-    max-width: 150px;
-}
-
 .subtitle-historico {
     color: var(--primary);
     font-weight: 500;
@@ -172,21 +150,8 @@ export default {
     color: var(--text-h);
 }
 
-/* Alertas */
-.alertas-stock-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    width: 100%;
-}
-
 .dashboard-alerta-item {
     box-shadow: var(--shadow-sm);
-}
-
-/* Layout */
-.pedidos-widget {
-    grid-column: 1 / -1;
 }
 
 @media (max-width: 1024px) {
@@ -194,5 +159,4 @@ export default {
         grid-column: auto;
     }
 }
-
 </style>

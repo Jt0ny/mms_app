@@ -4,31 +4,26 @@
 
             <h2>Datos de la receta</h2>
 
-            <!-- NOMBRE -->
             <label>Nombre</label>
 
             <input class="form-input" :value="receta.nombre" type="text" placeholder="Ej. Ramo Primavera"
                 @input="actualizar('nombre', $event.target.value)" required />
 
-            <!-- CATEGORÍA -->
             <label>Categoría</label>
             <RecetaCategoria :modelValue="receta.categoria" :categorias="categorias"
                 @update:modelValue=" actualizar('categoria', $event)" />
 
-            <!-- INSTRUCCIONES -->
             <label>Instrucciones</label>
 
             <textarea class="form-input" rows="6" placeholder="Describe el armado de la receta" :value="receta.instrucciones"
                 @input="actualizar('instrucciones', $event.target.value)" required />
 
-            <!-- RESUMEN -->
             <div class="resume-box">
                 <p><strong>{{ totalSeleccionados }}</strong> insumos seleccionados</p>
                 <p><strong>{{ totalMateriales }}</strong> materiales y <strong>{{ totalMateriaPrima }}</strong> materias
                     primas</p>
             </div>
 
-            <!-- BOTÓN -->
             <div class="actions">
                 <button type="submit" class="btn btn-primary btn-block" :disabled="guardando">
                     {{ guardando ? 'Guardando...' : (receta.id ? 'Actualizar receta' : 'Guardar receta') }}

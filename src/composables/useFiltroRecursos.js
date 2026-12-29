@@ -47,13 +47,13 @@ export function useFiltroRecursos(catalogos) {
             const op = operadores.find(o => o.id === operadorId)
             filtroActivoInfo.value = {
                 tipo: 'info',
-                texto: `️ El operador "${op ? op.nombre : ''}" no tiene planificación asignada para el ${fecha}. Mostrando catálogo completo.`
+                texto: `El operador "${op ? op.nombre : ''}" no tiene planificación asignada para el ${fecha}. Mostrando catálogo completo.`
             }
             cargandoRecursos.value = false
             return
         }
 
-        // Obtener recetas completas para saber qué ingredientes usan
+        // Cruzar con catálogo de recetas para obtener sus insumos
         const recetasRes = await catalogos.obtenerRecetas()
         const todasLasRecetas = recetasRes?.success ? recetasRes.data : (recetasRes ?? [])
 
@@ -62,7 +62,6 @@ export function useFiltroRecursos(catalogos) {
 
         recetasFiltradas.value = recetasPlanificadas
 
-        // Extraer materias primas y materiales
         const materiaPrimaIds = new Set()
         const materialesIds = new Set()
 

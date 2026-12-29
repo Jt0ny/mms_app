@@ -2,27 +2,34 @@
 	<div class="mapeo-panel">
 		<div class="mapeo-header">
 			<h2>Mapear Recetas del Día</h2>
-			<p>Selecciona una o más recetas para cada categoría de flor y distribuye la cantidad de stems solicitada.
+			<p>Selecciona una o más recetas para cada categoría de flor y distribuye la cantidad de tallos solicitada.
 			</p>
+		</div>
+
+		<div v-if="evaluacionStock.alertas.length > 0" class="alertas-stock-wrap">
+			<Alertas v-for="(alerta, aIdx) in evaluacionStock.alertas" :key="aIdx" :mensaje="alerta" />
 		</div>
 
 		<div class="mapeo-content">
 			<div class="categorias-grid">
 				<div v-for="cat in categoriasRequeridas" :key="cat.categoria" class="categoria-card">
-					<!-- Info de la Categoría -->
 					<div class="categoria-summary">
 						<div class="summary-text">
 							<h3>{{ cat.categoria }}</h3>
-							<p>Demanda total: <strong>{{ cat.totalStems }}</strong> stems</p>
+							<p>Demanda total: <strong>{{ cat.totalStems }}</strong> tallos</p>
+							<p v-if="coberturaCategoria(cat)" class="coverage-text"
+								:class="claseCoberturaCategoria(cat)">
+								Alcance con stock:
+								<strong>{{ coberturaCategoria(cat).cubiertosPedidos }}/{{ coberturaCategoria(cat).totalPedidos }}</strong>
+								pedido(s)
+							</p>
 						</div>
 
-						<!-- Badge de Estado de Asignación -->
-						<div :class="['status-badge', estadoAsignacion(cat).clase]">
+						<div :class="['badge', estadoAsignacion(cat).clase]">
 							{{ estadoAsignacion(cat).texto }}
 						</div>
 					</div>
 
-					<!-- Listado de Recetas Asignadas -->
 					<div class="recetas-asignadas-list">
 						<div v-for="(row, idx) in mapeoCategorias[cat.categoria]" :key="idx" class="receta-mapping-row">
 							<div class="select-col">
@@ -38,9 +45,9 @@
 
 							<div class="stems-col">
 								<div class="stems-input-wrapper">
-									<input v-model.number="row.stems" type="number" min="1" placeholder="Stems"
+									<input v-model.number="row.stems" type="number" min="1" placeholder="Tallos"
 										class="stems-input" @input="balancearCantidades(cat.categoria, idx)" />
-									<span class="stems-suffix">stems</span>
+									<span class="stems-suffix">tallos</span>
 								</div>
 							</div>
 
@@ -51,7 +58,6 @@
 						</div>
 					</div>
 
-					<!-- Botón agregar receta extra -->
 					<div class="add-row-action">
 						<button type="button" class="btn btn-dashed" :disabled="!puedeAgregarReceta(cat.categoria)"
 							@click="agregarRow(cat.categoria)">
@@ -67,15 +73,21 @@
 				Cancelar
 			</button>
 			<button type="button" class="btn btn-primary" :disabled="!formularioValido" @click="confirmarMapeo">
-				Confirmar y Planificar
+				{{ textoBotonConfirmar }}
 			</button>
 		</footer>
 	</div>
 </template>
 
 <script>
+import Alertas from '../shared/Alertas.vue'
+import { evaluarPedidosCompletosPorStock, normalizarCategoria } from '../../utils/planificacionStock.js'
+
 export default {
 	name: 'PlanificacionMapeoRecetas',
+	components: {
+		Alertas
+	},
 	props: {
 		categoriasRequeridas: {
 			type: Array,
@@ -84,32 +96,69 @@ export default {
 		todasLasRecetas: {
 			type: Array,
 			required: true
+		},
+		pedidosOrdenados: {
+			type: Array,
+			default: () => []
+		},
+		materiaPrimaStock: {
+			type: Array,
+			default: () => []
+		},
+		materialesStock: {
+			type: Array,
+			default: () => []
 		}
 	},
 	emits: ['confirmar', 'cancelar'],
 
 	data() {
 		return {
-			// mapeoCategorias: { [categoria]: [ { recetaId, stems } ] }
+			// mapeoCategorias: { [categoria]: [ { recetaId, tallos } ] }
+			// Categorías con sus recetas y tallos
 			mapeoCategorias: {}
 		}
 	},
 
 	computed: {
-		formularioValido() {
-			// Todas las categorías deben estar asignadas exactamente al 100% de sus stems
+		mapeoCompleto() {
 			return this.categoriasRequeridas.every(cat => {
 				const totalAsignado = this.obtenerTotalAsignado(cat.categoria)
-				const rowsValidas = this.mapeoCategorias[cat.categoria].every(
+				const rows = this.mapeoCategorias[cat.categoria] || []
+				const rowsValidas = rows.length > 0 && rows.every(
 					row => row.recetaId && parseInt(row.stems) > 0
 				)
 				return rowsValidas && totalAsignado === cat.totalStems
 			})
+		},
+
+		evaluacionStock() {
+			return evaluarPedidosCompletosPorStock({
+				pedidosOrdenados: this.pedidosOrdenados,
+				mapeoCategorias: this.mapeoCategorias,
+				todasLasRecetas: this.todasLasRecetas,
+				materiaPrimaStock: this.materiaPrimaStock,
+				materialesStock: this.materialesStock
+			})
+		},
+
+		formularioValido() {
+			return (
+				this.mapeoCompleto &&
+				this.evaluacionStock.estadoGlobal !== 'cero' &&
+				this.evaluacionStock.pedidosPlanificables.length > 0
+			)
+		},
+
+		textoBotonConfirmar() {
+			if (this.evaluacionStock.estadoGlobal === 'parcial') {
+				return `Confirmar y Planificar ${this.evaluacionStock.pedidosPlanificables.length} de ${this.evaluacionStock.totalPedidos} pedidos`
+			}
+			return 'Confirmar y Planificar'
 		}
 	},
 
 	created() {
-		// Inicializar el mapeo de categorías con una única receta por defecto
 		this.categoriasRequeridas.forEach(cat => {
 			const recetasDisp = this.recetasPorCategoria(cat.categoria)
 			this.mapeoCategorias[cat.categoria] = [
@@ -129,13 +178,25 @@ export default {
 			)
 		},
 
+		coberturaCategoria(cat) {
+			const key = normalizarCategoria(cat?.categoria)
+			return this.evaluacionStock.coberturaPorCategoria?.[key] || null
+		},
+
+		claseCoberturaCategoria(cat) {
+			const cob = this.coberturaCategoria(cat)
+			if (!cob) return ''
+			if (cob.cubiertosPedidos === cob.totalPedidos && cob.totalPedidos > 0) return 'coverage-ok'
+			if (cob.cubiertosPedidos > 0) return 'coverage-partial'
+			return 'coverage-zero'
+		},
+
 		obtenerTotalAsignado(categoria) {
 			const rows = this.mapeoCategorias[categoria] || []
 			return rows.reduce((acc, row) => acc + (parseInt(row.stems) || 0), 0)
 		},
 
 		puedeAgregarReceta(categoria) {
-			// No agregar más si no hay más recetas disponibles para elegir que el número de filas actual
 			const disponiblesCount = this.recetasPorCategoria(categoria).length
 			const actualesCount = this.mapeoCategorias[categoria]?.length || 0
 			return actualesCount < disponiblesCount
@@ -152,7 +213,7 @@ export default {
 		},
 
 		eliminarRow(categoria, idx) {
-			if (this.mapeoCategorias[categoria].length === 1) return // No eliminar la única fila
+			if (this.mapeoCategorias[categoria].length === 1) return
 			this.mapeoCategorias[categoria].splice(idx, 1)
 		},
 
@@ -173,21 +234,17 @@ export default {
 
 			const numRows = rows.length
 
-			// Validar el valor editado
 			let val = parseInt(rows[editedIdx].stems)
 			if (isNaN(val) || val < 0) val = 0
 			if (val > totalDemand) val = totalDemand
 			rows[editedIdx].stems = val
 
-			// Si hay exactamente 2 filas
 			if (numRows === 2) {
 				const otherIdx = editedIdx === 0 ? 1 : 0
 				rows[otherIdx].stems = Math.max(0, totalDemand - val)
 				return
 			}
 
-			// Si hay más de 2 filas:
-			// Si se editó la última fila, compensar en la penúltima.
 			if (editedIdx === numRows - 1) {
 				const sumRestante = rows.reduce((acc, row, idx) => {
 					if (idx === numRows - 1 || idx === numRows - 2) return acc
@@ -195,7 +252,6 @@ export default {
 				}, 0)
 				rows[numRows - 2].stems = Math.max(0, totalDemand - sumRestante - val)
 			} else {
-				// Si se editó cualquier fila anterior, compensar en la última.
 				const sumRestante = rows.reduce((acc, row, idx) => {
 					if (idx === numRows - 1 || idx === editedIdx) return acc
 					return acc + (parseInt(row.stems) || 0)
@@ -207,19 +263,23 @@ export default {
 		estadoAsignacion(cat) {
 			const totalAsignado = this.obtenerTotalAsignado(cat.categoria)
 			if (totalAsignado === cat.totalStems) {
-				return { clase: 'status-perfect', texto: 'Asignación Correcta' }
+				return { clase: 'badge-success', texto: 'Asignación Correcta' }
 			}
 			if (totalAsignado < cat.totalStems) {
 				const faltante = cat.totalStems - totalAsignado
-				return { clase: 'status-incomplete', texto: `⚠️ Faltan ${faltante} stems` }
+				return { clase: 'badge-warning', texto: `⚠️ Faltan ${faltante} tallos` }
 			}
 			const excedente = totalAsignado - cat.totalStems
-			return { clase: 'status-overflow', texto: `🚨 Exceso de ${excedente} stems` }
+			return { clase: 'badge-danger', texto: `🚨 Exceso de ${excedente} tallos` }
 		},
 
 		confirmarMapeo() {
 			if (this.formularioValido) {
-				this.$emit('confirmar', this.mapeoCategorias)
+				this.$emit('confirmar', {
+					mapeoOriginal: this.mapeoCategorias,
+					mapeoAjustado: this.evaluacionStock.mapeoAjustado,
+					evaluacion: this.evaluacionStock
+				})
 			}
 		}
 	}
@@ -292,27 +352,19 @@ export default {
 	font-size: 13px;
 }
 
-.status-badge {
-	font-size: 12px;
-	font-weight: 700;
-	padding: 6px 12px;
-	border-radius: 99px;
-	text-transform: uppercase;
-	letter-spacing: 0.03em;
+.coverage-text {
+	font-weight: 600;
 }
 
-.status-perfect {
-	background: var(--alert-success-bg);
+.coverage-ok {
 	color: var(--alert-success-text);
 }
 
-.status-incomplete {
-	background: var(--alert-warning-bg);
+.coverage-partial {
 	color: var(--alert-warning-text);
 }
 
-.status-overflow {
-	background: var(--alert-error-bg);
+.coverage-zero {
 	color: var(--alert-error-text);
 }
 
@@ -411,6 +463,7 @@ export default {
 	display: flex;
 	justify-content: flex-end;
 	gap: 12px;
+	flex-wrap: wrap;
 }
 
 @media (max-width: 480px) {

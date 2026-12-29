@@ -1,5 +1,5 @@
 <template>
-  <div class="data-card h-full">
+  <div class="data-card stretch-height h-full">
     <div class="data-card-header neutral">
       <div class="title-section">
         <div class="flex-align-center gap-8">
@@ -11,7 +11,6 @@
         </p>
       </div>
 
-      <!-- Filtros -->
       <div class="filter-bar">
         <input v-model="filtros.buscar" placeholder="Buscar por nombre o motivo..."
           class="filter-input filter-search" />
@@ -28,21 +27,18 @@
       </div>
     </div>
 
-    <!-- Cargar -->
     <div v-if="cargando" class="loading-state">
       <div class="spinner"></div>
       <p>Cargando registros de mermas...</p>
     </div>
 
-    <!-- Lista Vacía -->
     <div v-else-if="mermasFiltradas.length === 0" class="empty-state-card m-5">
       <p>
         <InboxIcon class="icon-lg icon-inline text-light" /> No se encontraron registros de mermas
       </p>
     </div>
 
-    <!-- Tabla -->
-    <div v-else class="data-card-content no-pad no-limit">
+    <div v-else class="data-card-content no-pad">
       <table class="data-card-table">
         <thead>
           <tr>
@@ -56,15 +52,15 @@
         </thead>
         <tbody>
           <tr v-for="item in mermasFiltradas" :key="item.id">
-            <td class="date-col">{{ formatearFecha(item.fecha) }}</td>
+            <td class="date-col">{{ formatearFechaVisual(item.fecha) || '—' }}</td>
             <td>
               <span :class="['badge', `badge-${item.tipo}`]">
                 {{ textoTipo(item.tipo) }}
               </span>
             </td>
-            <td class="element-name">{{ item.nombre }}</td>
-            <td class="quantity-col">{{ item.cantidad }}</td>
-            <td class="reason-col" :title="item.motivo">{{ item.motivo }}</td>
+            <td class="text-variety font-bold">{{ item.nombre }}</td>
+            <td class="quantity-col font-bold">{{ item.cantidad }}</td>
+            <td class="reason-col text-truncate" :title="item.motivo">{{ item.motivo }}</td>
             <td class="actions-col">
               <button class="btn-action-ghost delete" @click="$emit('eliminar', item)" title="Eliminar registro"
                 aria-label="Eliminar">
@@ -80,12 +76,15 @@
 
 <script>
 import { ClipboardDocumentListIcon, InboxIcon, TrashIcon } from '@heroicons/vue/24/outline'
-import { obtenerFechaHoy } from '../../utils/date.js'
+import { obtenerFechaHoy, formatearFechaVisual } from '../../utils/date.js'
 
 export default {
   name: 'MermaList',
   components: {
     ClipboardDocumentListIcon, InboxIcon, TrashIcon
+  },
+  setup() {
+    return { formatearFechaVisual }
   },
   props: {
     mermas: {
@@ -128,36 +127,18 @@ export default {
         case 'producto_terminado': return 'Prod. Terminado'
         default: return tipo
       }
-    },
-    formatearFecha(fechaStr) {
-      if (!fechaStr) return '—'
-      const parts = fechaStr.split('-')
-      if (parts.length === 3) {
-        return `${parts[2]}/${parts[1]}/${parts[0]}`
-      }
-      return fechaStr
     }
   }
 }
 </script>
 
 <style scoped>
-.filter-date {
-  max-width: 140px;
-}
-
 .date-col {
   white-space: nowrap;
   font-weight: 500;
 }
 
-.element-name {
-  font-weight: 700;
-  color: var(--text-h);
-}
-
 .quantity-col {
-  font-weight: 700;
   color: var(--error);
   text-align: center;
   max-width: 80px;
@@ -165,71 +146,12 @@ export default {
 
 .reason-col {
   max-width: 250px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--text-light);
 }
 
-
-
-
-.badge-materia_prima {
-  background: var(--color-materia-prima-bg);
-  color: var(--color-materia-prima);
-}
-
-.badge-material {
-  background: var(--color-material-bg);
-  color: var(--color-material);
-}
-
-.badge-producto_terminado {
-  background: var(--color-producto-terminado-bg);
-  color: var(--color-producto-terminado);
-}
-
-
-
-/* En pantallas grandes (2 columnas), igualar la altura de la tarjeta a la del formulario */
-@media (min-width: 1025px) {
-  .data-card {
-    height: 0;
-    min-height: 100%;
-    display: flex;
-    flex-direction: column;
-  }
-}
-
-/* En tablets, pantallas divididas y móviles (1 columna) */
-@media (max-width: 1024px) {
-  .data-card {
-    height: auto;
-    min-height: 320px;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .data-card-content {
-    max-height: 500px;
-  }
-}
-
 @media (max-width: 768px) {
-  .filter-date {
-    width: 100%;
-    max-width: none;
-  }
-
   .data-card-table {
     min-width: 540px;
   }
-}
-
-/* Anular la restricción global de 450px y permitir scroll interno */
-.data-card-content {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
 }
 </style>

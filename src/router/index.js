@@ -1,10 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { obtenerRol, estaAutenticado, estaInicializado, useAuth } from '../composables/useAuth.js'
 
-// Layout se carga estáticamente (siempre necesario)
 import MainLayout from '../components/layout/MainLayout.vue'
 
-// Lazy loading de páginas — cada página se carga solo cuando se navega a ella
 const PublicHomePage = () => import('../pages/PublicHomePage.vue')
 const PedidoPage = () => import('../pages/PedidoPage.vue')
 const MateriaPrimaPage = () => import('../pages/MateriaPrimaPage.vue')
@@ -111,7 +109,7 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
-  // Esperar a que se inicialice la sesión al primer acceso
+  // Restaurar sesión antes de validar permisos en la primera carga
   if (!estaInicializado()) {
     const { inicializar } = useAuth()
     await inicializar()

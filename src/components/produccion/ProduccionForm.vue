@@ -36,7 +36,8 @@
             </div>
 
             <div class="category-list">
-                <div v-for="categoria in categorias" :key="categoria" class="category-row" :class="{ 'category-error': intentoEnvio && !obtenerCantidad(categoria) }">
+                <div v-for="categoria in categorias" :key="categoria" class="category-row"
+                    :class="{ 'category-error': intentoEnvio && !obtenerCantidad(categoria) }">
                     <div class="category-info">
                         <span class="category-name">{{ categoria }}</span>
                         <span class="category-hint">Cantidad producida hoy</span>
@@ -62,8 +63,7 @@
                 </p>
                 <div class="form-actions-inline">
                     <button type="submit" class="btn btn-primary" :disabled="guardando || cargandoCategorias">
-                        {{ guardando ? 'Guardando...' : (edicion ? 'Actualizar producción'
-                            : 'Registrar producción') }}
+                        {{ guardando ? 'Guardando...' : 'Registrar producción' }}
                     </button>
                 </div>
             </div>
@@ -88,22 +88,13 @@ export default {
             type: [String, Number],
             default: null
         },
-        edicion: {
-            type: Object,
-            default: null,
-            validator: (value) => {
-                return value === null || (typeof value === 'object' && !Array.isArray(value))
-            }
-        },
         categoriasPermitidas: {
-            // Array de strings con las categorías de las recetas asignadas.
-            // Si es null/vacío, se muestran todas las categorías de pedidos.
+            // Categorías asignadas; si es null muestra todas las de pedidos
             type: Array,
             default: null
         },
         cantidadesExternas: {
-            // Acumulador externo: { [categoria]: totalClicks }.
-            // El form lo observa y aplica el delta como incremento.
+            // Cantidades adicionales por categoría que se sumarán a las actuales
             type: Object,
             default: () => ({}),
             validator: (value) => {
@@ -111,7 +102,7 @@ export default {
             }
         },
         limitesPorCategoria: {
-            // Límites de cantidad por categoría: { [categoria]: totalPlanificado }.
+            // Cantidades planificadas para cada categoría
             type: Object,
             default: () => ({}),
             validator: (value) => {
@@ -120,7 +111,7 @@ export default {
         }
     },
 
-    emits: ['guardar', 'notificar', 'cancelar', 'cantidad-cambiada'],
+    emits: ['guardar', 'notificar', 'cantidad-cambiada'],
 
     setup(props, { emit }) {
         const {
@@ -281,7 +272,7 @@ export default {
     }
 }
 
-/* Stepper táctil — solo en pantallas touch (tablet/móvil) */
+/* Pantallas táctiles: mostrar botones +/- */
 @media (pointer: coarse) {
     .stepper {
         display: flex;
@@ -316,11 +307,10 @@ export default {
     }
 }
 
-/* En desktop (mouse), el stepper-btn está oculto — usa solo el input */
+/* Desktop: ocultar botones +/- y aplanar wrapper con display: contents */
 @media (pointer: fine) {
     .stepper {
         display: contents;
-        /* los hijos se comportan como si no existiera el wrapper */
     }
 
     .stepper-btn {

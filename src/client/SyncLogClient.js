@@ -2,11 +2,6 @@ import { supabase } from "./supabase";
 import { obtenerFechaHoy } from "../utils/date.js";
 
 export default {
-    /**
-     * Verifica si ya se realizó una sincronización hoy para el módulo indicado.
-     * @param {string} modulo El nombre del módulo (ej: "pedidos", "materia_prima", "materiales")
-     * @returns {Promise<boolean>} true si ya se sincronizó hoy, false en caso contrario
-     */
     async yaSincronizadoHoy(modulo) {
         try {
             const hoy = obtenerFechaHoy();
@@ -24,15 +19,10 @@ export default {
         }
     },
 
-    /**
-     * Registra una sincronización exitosa en el día actual para el módulo indicado.
-     * @param {string} modulo El nombre del módulo (ej: "pedidos", "materia_prima", "materiales")
-     */
     async registrarSync(modulo) {
         try {
             const hoy = obtenerFechaHoy();
-            
-            // Verificamos si ya existe para no duplicar entradas por si acaso
+
             const yaRegistrado = await this.yaSincronizadoHoy(modulo);
             if (yaRegistrado) return { success: true };
 

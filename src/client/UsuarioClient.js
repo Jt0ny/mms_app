@@ -1,7 +1,6 @@
 import { supabase } from './supabase'
 
 export default {
-  // LOGIN — Usa Supabase Auth nativo
   async login(email, password) {
     try {
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
@@ -11,7 +10,6 @@ export default {
 
       if (authError) throw authError
 
-      // Obtener datos del usuario de la app (rol, nombre, id)
       const { data: usuario, error: userError } = await supabase
         .from('usuarios')
         .select('id, nombre, rol')
@@ -33,7 +31,6 @@ export default {
     }
   },
 
-  // LOGOUT — Cierra sesión de Supabase Auth
   async logout() {
     try {
       const { error } = await supabase.auth.signOut()
@@ -45,7 +42,6 @@ export default {
     }
   },
 
-  // SESSION — Verifica si hay sesión activa
   async obtenerSesion() {
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession()
@@ -67,7 +63,6 @@ export default {
     }
   },
 
-  // Obtener lista de usuarios (sin contraseña)
   async obtenerUsuarios() {
     try {
       const { data, error } = await supabase
@@ -84,7 +79,7 @@ export default {
     }
   },
 
-  // Crear usuario — Llama a Edge Function (seguro, sin exponer service_role_key)
+  // Usa Edge Function 
   async agregarUsuario(usuario) {
     try {
       const { data, error } = await supabase.functions.invoke('crear-usuario', {
@@ -105,7 +100,6 @@ export default {
     }
   },
 
-  // Eliminar usuario — Vía RPC (Soft Delete y limpieza de auth.users)
   async eliminarUsuario(id) {
     try {
       const { error } = await supabase.rpc('rpc_desactivar_usuario', {
@@ -120,7 +114,6 @@ export default {
     }
   },
 
-  // Cambiar contraseña de usuario — Vía RPC (Solo supervisores)
   async cambiarContrasena(id, nuevaContrasena) {
     try {
       const { error } = await supabase.rpc('rpc_cambiar_contrasena_usuario', {

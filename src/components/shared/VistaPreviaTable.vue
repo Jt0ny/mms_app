@@ -28,13 +28,8 @@
             </div>
 
             <div class="preview-actions">
-                <AccionesButton
-                    :cargando="cargando"
-                    :textoConfirmar="textoConfirmar"
-                    :textoCargando="textoCargando"
-                    @cancelar="$emit('cancelar')"
-                    @confirmar="$emit('confirmar')"
-                />
+                <AccionesButton :cargando="cargando" :textoConfirmar="textoConfirmar" :textoCargando="textoCargando"
+                    @cancelar="$emit('cancelar')" @confirmar="$emit('confirmar')" />
             </div>
         </div>
     </div>
@@ -63,13 +58,16 @@ export default {
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
-
-
-
-
 
 .preview-actions {
     padding: 0 20px 20px;
@@ -80,8 +78,6 @@ export default {
 .data-card-table :deep(td):before {
     display: none;
 }
-
-
 
 @media (max-width: 480px) {
     .data-card-content {

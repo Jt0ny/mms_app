@@ -1,5 +1,5 @@
 <template>
-    <div class="data-card">
+    <div class="data-card stretch-height">
         <div class="data-card-header">
             <div class="flex-align-center gap-14">
                 <span class="form-icon flex-align-center">
@@ -20,8 +20,8 @@
             <p>Cargando usuarios...</p>
         </div>
 
-        <div v-else-if="usuarios.length > 0" class="data-card-content no-limit">
-            <div class="table-info">
+        <div v-else-if="usuarios.length > 0" class="data-card-content">
+            <div class="data-card-info">
                 <p><strong>{{ usuarios.length }}</strong> usuarios registrados</p>
             </div>
 
@@ -30,14 +30,14 @@
                     <tr>
                         <th>Nombre</th>
                         <th>Rol</th>
-                        <th>Acciones</th>
+                        <th class="actions-col">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-for="usuario in usuarios" :key="usuario.id">
-                        <td class="user-name">{{ usuario.nombre }}</td>
+                        <td class="font-bold">{{ usuario.nombre }}</td>
                         <td>
-                            <span class="role-badge" :class="`role-${usuario.rol}`">
+                            <span class="badge" :class="usuario.rol === 'supervisor' ? 'badge-success' : 'badge-info'">
                                 {{ formatearRol(usuario.rol) }}
                             </span>
                         </td>
@@ -86,70 +86,3 @@ export default {
     }
 }
 </script>
-
-<style scoped>
-.table-info {
-    margin-bottom: 14px;
-    color: var(--text-h);
-    font-weight: 600;
-}
-
-.table-info p {
-    margin: 0;
-}
-
-.user-name {
-    font-weight: 700;
-}
-
-.role-badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 6px 12px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 700;
-    text-transform: capitalize;
-}
-
-.role-supervisor {
-    background: var(--alert-success-bg);
-    color: var(--alert-success-text);
-}
-
-.role-operador {
-    background: var(--alert-info-bg);
-    color: var(--alert-info-text);
-}
-
-/* En pantallas grandes (2 columnas), igualar la altura de la tarjeta a la del formulario */
-@media (min-width: 1025px) {
-    .data-card {
-        height: 0;
-        min-height: 100%;
-        display: flex;
-        flex-direction: column;
-    }
-}
-
-/* En tablets, pantallas divididas y móviles (1 columna) */
-@media (max-width: 1024px) {
-    .data-card {
-        height: auto;
-        min-height: 280px;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .data-card-content {
-        max-height: 480px;
-    }
-}
-
-/* Anular la restricción global de 450px y permitir scroll interno */
-.data-card-content {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-}
-</style>

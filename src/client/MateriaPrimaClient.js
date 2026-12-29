@@ -2,7 +2,7 @@ import axios from "axios";
 import { supabase } from "./supabase";
 import { obtenerFechaHoy } from "../utils/date.js";
 
-const API_URL = window.__ENV__?.VITE_API_MATERIA_PRIMA_URL || import.meta.env.VITE_API_MATERIA_PRIMA_URL || 'http://localhost:8070/materia-prima';
+const API_URL = window.__ENV__?.VITE_API_MATERIA_PRIMA_URL || import.meta.env.VITE_API_MATERIA_PRIMA_URL;
 
 export default {
   async sincronizarConSupabase() {
@@ -16,9 +16,8 @@ export default {
         return { success: true };
       }
 
-      // 1. Obtener catálogo existente en una sola consulta
       const { data: existentes, error: queryErr } = await supabase
-        .from('materia_prima').select('*'); // Traemos todo para no perder fechas o nombres locales
+        .from('materia_prima').select('*');
 
       if (queryErr) throw queryErr;
 
@@ -29,25 +28,22 @@ export default {
         (existentes || []).map(e => [String(e.variedad).toLowerCase().trim(), e])
       );
 
-      // 2. Preparar los datos (insertar nuevos o actualizar solo cantidad)
       const upsertData = [];
       for (const mp of materiasPrimasExternas) {
         const idStr = String(mp.id);
         const variedadNormalizada = String(mp.variedad || '').toLowerCase().trim();
         const externaCantidad = mp.cantidadTotal ?? mp.cantidad ?? 0;
 
-        // Buscar si existe por ID o por Variedad
         const actual = mapExistentesPorId.get(idStr) || mapExistentesPorVariedad.get(variedadNormalizada);
 
         if (actual) {
-          // Si existe, conservamos su ID de la BD y SUMAMOS la cantidad externa al stock actual
+          // Si existe, conserva datos locales y suma el stock entrante
           upsertData.push({
             ...actual,
             cantidad_total: (actual.cantidad_total || 0) + externaCantidad,
-            variedad: mp.variedad // Actualizamos por si cambió la capitalización
+            variedad: mp.variedad
           });
         } else {
-          // Si es nuevo, insertamos todos sus datos
           upsertData.push({
             id: idStr,
             variedad: mp.variedad,
@@ -57,7 +53,6 @@ export default {
         }
       }
 
-      // 3. Una sola petición para hacer upsert masivo
       if (upsertData.length > 0) {
         const { error } = await supabase
           .from('materia_prima')
@@ -86,7 +81,6 @@ export default {
         throw error;
       }
 
-      // Mapear los nombres de campos
       const dataMapped = (data || []).map(item => ({
         id: item.id,
         variedad: item.variedad,
@@ -100,13 +94,9 @@ export default {
     }
   },
 
-  /**
-   * Carga múltiples materias primas (bulk import) directamente en Supabase.
-   * Si la variedad ya existe, actualiza la cantidad.
-   */
+  // Suma al stock existente o genera nuevo registro si no existe
   async cargarMateriaPrima(data) {
     try {
-      // Obtener existentes para resolver IDs por variedad
       const { data: existentes, error: queryErr } = await supabase
         .from('materia_prima')
         .select('id, variedad, cantidad_total');
@@ -122,7 +112,7 @@ export default {
         const existente = mapExistentes.get(variedad.toLowerCase());
         const cantidadExistente = existente ? (parseInt(existente.cantidad_total) || 0) : 0;
         const cantidadIngresada = parseInt(mp.cantidadTotal) || 0;
-        
+
         return {
           id: existente ? existente.id : crypto.randomUUID(),
           variedad,
@@ -140,22 +130,6 @@ export default {
       return { success: true };
     } catch (error) {
       console.error("Error al guardar materias primas en Supabase:", error);
-      return { success: false, error };
-    }
-  },
-
-  // Actualiza el stock de materia prima.
-  async actualizarStockMateriaPrima(id, nuevaCantidad) {
-    try {
-      const { error } = await supabase
-        .from('materia_prima')
-        .update({ cantidad_total: nuevaCantidad })
-        .eq('id', id);
-
-      if (error) throw error;
-      return { success: true };
-    } catch (error) {
-      console.error(`Error al actualizar stock de materia prima con ID ${id} en Supabase:`, error);
       return { success: false, error };
     }
   }

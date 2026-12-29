@@ -22,7 +22,6 @@ spec:
             - name: http
               containerPort: 8080
           # ====================================================================
-          # Variables de entorno inyectadas en tiempo de ejecución (Runtime).
           # La imagen construida con Docker/Red hat/Dockerfile ejecuta
           # /entrypoint.sh al arrancar, generando dinámicamente config.js
           # con estos valores para la aplicación web.

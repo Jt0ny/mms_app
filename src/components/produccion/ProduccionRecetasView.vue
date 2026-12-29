@@ -1,5 +1,5 @@
 <template>
-    <div class="data-card recetas-view-container">
+    <div class="data-card stretch-height recetas-view-container">
         <h2>Recetas de Producción</h2>
         <p>Lista de recetas utilizadas en la producción diaria.</p>
 
@@ -9,57 +9,47 @@
 
         <Alertas :mensaje="mensaje" />
 
-        <div class="recetas-list-wrapper">
-            <div v-if="!filteredRecetas.length" class="empty-state-card text-light">
-                {{ recetas.length ? 'No se encontraron recetas.' : 'No hay recetas registradas.' }}
-            </div>
+        <div v-if="!filteredRecetas.length && !error && !cargando" class="empty-state-card text-light">
+            {{ recetas.length ? 'No se encontraron recetas.' : 'No hay recetas registradas.' }}
+        </div>
 
-            <div v-else class="scroll-recetas-alto custom-scrollbar">
-                <ul class="receta-list">
-                    <li v-for="receta in filteredRecetas" :key="receta.id" class="data-card p-5">
-                        <div class="receta-head">
-                            <h3 class="receta-nombre">{{ receta.nombre }}</h3>
-                            <span class="receta-categoria">{{ receta.categoria }}</span>
-                        </div>
+        <div v-else-if="filteredRecetas.length" class="data-card-content no-pad custom-scrollbar">
+            <ul class="receta-list">
+                <li v-for="receta in filteredRecetas" :key="receta.id" class="data-card p-5">
+                    <div class="receta-head">
+                        <h3 class="receta-nombre">{{ receta.nombre }}</h3>
+                        <span class="badge badge-gray">{{ receta.categoria }}</span>
+                    </div>
 
-                        <p class="receta-instrucciones" v-if="receta.instrucciones">{{ receta.instrucciones }}</p>
+                    <p class="receta-instrucciones" v-if="receta.instrucciones">{{ receta.instrucciones }}</p>
 
-                        <!-- Detalle de materiales: nombre y cantidad -->
-                        <div v-if="(receta.materiales || []).length" class="ingrediente-list">
-                            <h4>Materiales</h4>
-                            <ul>
-                                <li v-for="m in receta.materiales" :key="m.id || m.nombre">
-                                    <strong>{{ m.nombre || m.descripcion || '—' }}</strong>
-                                    - {{ (m.cantidad !== undefined && m.cantidad !== null) ? m.cantidad : 1 }}
-                                    unidad(es)
-                                </li>
-                            </ul>
-                        </div>
-                        <!-- Detalle de materia prima: nombre y cantidad -->
-                        <div v-if="(receta.materiaPrima || []).length" class="ingrediente-list">
-                            <h4>Materia prima</h4>
-                            <ul>
-                                <li v-for="mp in receta.materiaPrima" :key="mp.id || mp.nombre">
-                                    <strong>{{ mp.nombre || mp.variedad || '—' }}</strong>
-                                    - {{ (mp.cantidad !== undefined && mp.cantidad !== null) ? mp.cantidad : 1 }}
-                                    unidad(es)
-                                </li>
-                            </ul>
-                        </div>
+                    <div v-if="(receta.materiales || []).length" class="ingrediente-list">
+                        <h4>Materiales</h4>
+                        <ul>
+                            <li v-for="m in receta.materiales" :key="m.id || m.nombre">
+                                <strong>{{ m.nombre || m.descripcion || '—' }}</strong>
+                                - {{ (m.cantidad !== undefined && m.cantidad !== null) ? m.cantidad : 1 }}
+                                unidad(es)
+                            </li>
+                        </ul>
+                    </div>
+                    <div v-if="(receta.materiaPrima || []).length" class="ingrediente-list">
+                        <h4>Materia prima</h4>
+                        <ul>
+                            <li v-for="mp in receta.materiaPrima" :key="mp.id || mp.nombre">
+                                <strong>{{ mp.nombre || mp.variedad || '—' }}</strong>
+                                - {{ (mp.cantidad !== undefined && mp.cantidad !== null) ? mp.cantidad : 1 }}
+                                unidad(es)
+                            </li>
+                        </ul>
+                    </div>
 
-                        <button class="btn btn-primary btn-block mt-3"
-                            :disabled="modo === 'contador' && isCompletada(receta.id)" type="button"
-                            @click="emitirAccion(receta)">
-                            <template v-if="modo === 'contador'">
-                                {{ obtenerContadorTexto(receta.id) }}
-                            </template>
-                            <template v-else>
-                                {{ isSelected(receta) ? '\u2713 Seleccionada' : textoSeleccionar }}
-                            </template>
-                        </button>
-                    </li>
-                </ul>
-            </div>
+                    <button class="btn btn-primary btn-block mt-3" :disabled="isCompletada(receta.id)" type="button"
+                        @click="emitirAccion(receta)">
+                        {{ obtenerContadorTexto(receta.id) }}
+                    </button>
+                </li>
+            </ul>
         </div>
     </div>
 </template>
@@ -78,27 +68,6 @@ export default {
         return { catalogos, mensaje, mostrarMensaje }
     },
     props: {
-        modo: {
-            type: String,
-            default: 'seleccionar',
-            validator: value => ['seleccionar', 'contador'].includes(value)
-        },
-        textoSeleccionar: {
-            type: String,
-            default: 'Seleccionar'
-        },
-        contadorActual: {
-            type: [Number, String],
-            default: 0
-        },
-        contadorTotal: {
-            type: [Number, String],
-            default: 0
-        },
-        recetasSeleccionadasIds: {
-            type: Array,
-            default: () => []
-        },
         contadorPorReceta: {
             type: Object,
             default: () => ({})
@@ -108,7 +77,7 @@ export default {
             default: null
         }
     },
-    emits: ['accion-receta', 'recetas-cargadas'],
+    emits: ['accion-receta'],
 
 
     data() {
@@ -123,7 +92,6 @@ export default {
     computed: {
 
         filteredRecetas() {
-            // Si se pasa recetasFiltradas, solo mostrar esas recetas
             let base = this.recetas
             if (Array.isArray(this.recetasFiltradas)) {
                 base = this.recetas.filter(r => this.recetasFiltradas.includes(r.id))
@@ -143,22 +111,13 @@ export default {
     },
 
     methods: {
-        isSelected(receta) {
-            return this.recetasSeleccionadasIds.includes(receta?.id)
-        },
-
         emitirAccion(receta) {
-            this.$emit('accion-receta', {
-                receta,
-                modo: this.modo,
-                contadorActual: this.contadorActual,
-                contadorTotal: this.contadorTotal
-            })
+            this.$emit('accion-receta', { receta })
         },
 
         obtenerContadorTexto(recetaId) {
             const estado = this.contadorPorReceta?.[recetaId]
-            if (!estado) return this.contadorTotal
+            if (!estado) return 0
             return `${estado.actual} / ${estado.total}`
         },
 
@@ -172,18 +131,21 @@ export default {
             this.cargando = true
             this.error = null
 
-            // Solo mostrar mensaje si la carga toma más de 200ms (evita parpadeo con caché)
+
             const loadingTimer = setTimeout(() => {
                 if (this.cargando) this.mostrarMensaje('info', 'Cargando recetas...', 0)
-            }, 200)
+            }, 200)//
 
             try {
                 const data = await this.catalogos.obtenerRecetas()
+                if (data?.success === false) {
+                    throw data.error || new Error('Error al cargar recetas')
+                }
                 this.recetas = data?.success !== undefined ? (data.data || []) : (data || [])
-                this.$emit('recetas-cargadas', this.recetas)
             } catch (err) {
                 console.error('Error fetching recetas:', err)
                 this.error = 'Error al cargar recetas'
+                this.recetas = []
                 this.mostrarMensaje('error', 'Error al cargar recetas', 0)
             } finally {
                 clearTimeout(loadingTimer)
@@ -200,36 +162,15 @@ export default {
 .recetas-view-container {
     padding: 24px;
     border-radius: 18px;
-    height: auto;
-    min-height: 300px;
-    display: flex;
-    flex-direction: column;
-}
-
-.recetas-list-wrapper {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-/* Anular la restricción rígida y permitir flex grow */
-.scroll-recetas-alto {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-    overflow-y: auto;
-    padding-right: 8px;
 }
 
 .filter-input {
     width: 100%;
 }
 
-
 .receta-list {
     list-style: none;
-    padding: 0;
+    padding: 0 8px 0 0;
     margin: 0;
     display: grid;
     gap: 12px;
@@ -244,20 +185,6 @@ export default {
 
 .receta-nombre {
     margin: 0
-}
-
-.receta-categoria {
-    background: var(--bg-secondary);
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 12px
-}
-
-.receta-meta {
-    display: flex;
-    gap: 18px;
-    margin-top: 8px;
-    color: var(--text);
 }
 
 .receta-instrucciones {
@@ -280,18 +207,5 @@ export default {
 .ingrediente-list li {
     margin-bottom: 6px;
     color: var(--text);
-}
-
-.custom-scrollbar::-webkit-scrollbar {
-    width: 8px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.12);
-    border-radius: 8px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
 }
 </style>

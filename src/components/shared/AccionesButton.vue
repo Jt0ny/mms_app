@@ -1,18 +1,11 @@
 <template>
   <div class="actions">
 
-    <button
-      @click="$emit('cancelar')"
-      class="btn btn-secondary"
-    >
+    <button @click="$emit('cancelar')" class="btn btn-secondary">
       {{ textoCancelar }}
     </button>
 
-    <button
-      @click="$emit('confirmar')"
-      :disabled="cargando"
-      class="btn btn-primary"
-    >
+    <button @click="$emit('confirmar')" :disabled="cargando" class="btn btn-primary">
       {{ cargando ? textoCargando : textoConfirmar }}
     </button>
 
@@ -53,8 +46,6 @@ export default {
   justify-content: flex-end;
   gap: 12px;
 }
-
-
 
 @media (max-width: 480px) {
   .actions {

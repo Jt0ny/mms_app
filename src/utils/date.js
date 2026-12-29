@@ -4,12 +4,12 @@ export function obtenerFechaHoy() {
     return fechaLocal.toISOString().slice(0, 10)
 }
 
-// Formatea una fecha ISO a formato legible local (es-EC)
-export function formatearFecha(fecha) {
-    if (!fecha) return '-'
-    try {
-        return new Date(fecha).toLocaleDateString('es-EC')
-    } catch {
-        return fecha
+// YYYY-MM-DD a DD/MM/YYYY 
+export function formatearFechaVisual(fechaStr) {
+    if (!fechaStr) return ''
+    const parts = String(fechaStr).split('-')
+    if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0]}`
     }
+    return fechaStr
 }

@@ -1,7 +1,6 @@
 <template>
   <div class="page-container mermas-page">
     <div class="page-content-wrap">
-      <!-- Encabezado -->
       <div class="page-header">
         <div>
           <h1 class="page-title">Mermas de Producción</h1>
@@ -10,20 +9,17 @@
         </div>
       </div>
 
-      <!-- Mensajes de Alerta -->
       <Alertas :mensaje="mensaje" />
 
-      <!-- Layout Principal: Formulario + Listado -->
       <div class="main-layout-split with-preview">
-        <!-- Formulario (Lado Izquierdo) -->
         <div class="panel-column">
           <MermaForm :materia-prima-lista="materiaPrimaFiltrada" :materiales-lista="materialesFiltrados"
             :recetas-lista="recetasFiltradas" :operadores-lista="operadores" :filtro-info="filtroActivoInfo"
             :cargando-recursos="cargandoRecursos" :guardando="guardando" @guardar="registrarMerma"
-            @cambio-filtro="filtrarRecursos" />
+            @cambio-filtro="filtrarRecursos"
+            @notificar="mostrarMensaje($event.tipo, $event.texto)" />
         </div>
 
-        <!-- Historial/Tabla (Lado Derecho) -->
         <div class="panel-column">
           <MermaList :mermas="mermas" :cargando="cargandoMermas" @eliminar="confirmarEliminarMerma" />
         </div>
@@ -37,7 +33,6 @@ import Alertas from '../components/shared/Alertas.vue'
 import MermaForm from '../components/mermas/MermaForm.vue'
 import MermaList from '../components/mermas/MermaList.vue'
 
-// Clientes API
 import MermaClient from '../client/MermaClient'
 
 import { useMensajes } from '../composables/useMensajes.js'
@@ -77,7 +72,7 @@ export default {
       materiaPrima: [],
       recetas: [],
       operadores: [],
-      recetasCompletas: [],
+      ultimoFiltro: null,
       cargandoMermas: false,
       guardando: false
     }
@@ -86,11 +81,10 @@ export default {
     this.cargarDatos()
   },
   methods: {
-    async cargarDatos() {
+    async cargarDatos(forceRefresh = false) {
       this.cargandoMermas = true
       this.cargandoRecursos = true
 
-      // Cargar mermas
       const responseMermas = await MermaClient.obtenerMermas()
       if (responseMermas?.success === false) {
         this.mermas = []
@@ -100,70 +94,46 @@ export default {
       }
       this.cargandoMermas = false
 
-      // Cargar operadores
       const opRes = await this.catalogos.obtenerOperadores()
       this.operadores = opRes?.data ?? []
 
-      // Cargar catálogos
-      const [materialesRes, recetasRes] = await Promise.all([
-        this.catalogos.obtenerMateriales(),
-        this.catalogos.obtenerRecetas()
+      const [materialesRes, recetasRes, mpRes] = await Promise.all([
+        this.catalogos.obtenerMateriales(forceRefresh),
+        this.catalogos.obtenerRecetas(),
+        this.catalogos.obtenerMateriaPrima(forceRefresh)
       ])
 
-      const matsData = materialesRes?.data ?? []
-      this.materiales = matsData
-      this.materialesFiltrados = this.materiales
+      this.materiales = materialesRes?.data ?? []
+      this.recetas = recetasRes?.data ?? []
+      this.materiaPrima = mpRes?.data ?? []
 
-      const recsData = recetasRes?.data ?? []
-      this.recetas = recsData
-      this.recetasCompletas = recsData
-      this.recetasFiltradas = this.recetas
+      if (this.ultimoFiltro?.operadorId) {
+        await this.filtrarRecursosBase(this.ultimoFiltro, {
+          materiaPrima: this.materiaPrima,
+          materiales: this.materiales,
+          recetas: this.recetas,
+          operadores: this.operadores
+        })
+      } else {
+        this.materialesFiltrados = this.materiales
+        this.recetasFiltradas = this.recetas
+        this.materiaPrimaFiltrada = this.materiaPrima
+      }
 
-      // Cargar materia prima (desde Supabase directamente)
-      const mpRes = await this.catalogos.obtenerMateriaPrima()
-      const mpData = mpRes?.data ?? []
-
-      this.materiaPrima = mpData
-      this.materiaPrimaFiltrada = this.materiaPrima
-      this.cargandoRecursos = false // Liberar estado de carga inicial de recursos
+      this.cargandoRecursos = false
     },
     async registrarMerma(payload) {
       this.guardando = true
 
-      const response = await MermaClient.registrarMermaConDescuento(
-        payload,
-        {
-          materiales: this.materiales,
-          materiaPrima: this.materiaPrima,
-          recetasCompletas: this.recetasCompletas
-        }
-      )
+      const response = await MermaClient.registrarMermaConDescuento(payload)
 
       if (response.success) {
-        const { nuevaMerma, stocksActualizados, mensajeExito } = response.data
-
-        this.mermas.unshift(nuevaMerma) // Mejor unshift para que se vea de primero
-
-        // Sincronizar memoria local con los nuevos stocks devueltos
-        if (stocksActualizados.materiales?.length) {
-          stocksActualizados.materiales.forEach(update => {
-            const item = this.materiales.find(m => m.id === update.id)
-            if (item) item.cantidad = update.cantidad
-          })
-        }
-        if (stocksActualizados.materiaPrima?.length) {
-          stocksActualizados.materiaPrima.forEach(update => {
-            const item = this.materiaPrima.find(m => m.id === update.id)
-            if (item) {
-              item.cantidadTotal = update.cantidadTotal
-            }
-          })
-        }
-
+        const { nuevaMerma, mensajeExito } = response.data
+        this.mermas.unshift(nuevaMerma)
         this.mostrarMensaje('exito', mensajeExito)
 
-        // Recargar catálogos para actualizar el stock real desde la DB
-        this.cargarDatos()
+        // Forzar refresco de catálogos para reflejar el stock descontado
+        await this.cargarDatos(true)
       } else {
         this.mostrarMensaje('error', 'No se pudo registrar la merma.')
       }
@@ -172,6 +142,7 @@ export default {
     },
 
     async filtrarRecursos(params) {
+      this.ultimoFiltro = params
       await this.filtrarRecursosBase(params, {
         materiaPrima: this.materiaPrima,
         materiales: this.materiales,

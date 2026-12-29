@@ -2,7 +2,6 @@
   <div class="public-home">
     <NavBar @ingresar="mostrarLogin = true" @logout="salirSistema" />
 
-    <!-- Hero Section Corporativo -->
     <main class="hero-section">
       <div class="page-content-wrap">
         <div class="hero-content">
@@ -15,7 +14,6 @@
       </div>
     </main>
 
-    <!-- Módulos / Features -->
     <section class="features-section">
       <div class="page-content-wrap">
         <h2 class="section-title">Módulos Principales</h2>
@@ -43,7 +41,7 @@
           </div>
 
           <div class="feature-card">
-            <div class="feature-icon text-danger">
+            <div class="feature-icon text-error">
               <ChartBarIcon class="icon-xl" />
             </div>
             <h3>Control de Mermas</h3>
@@ -53,14 +51,12 @@
       </div>
     </section>
 
-    <!-- Footer Corporativo -->
     <footer class="corporate-footer">
       <div class="page-content-wrap footer-content">
         <p>&copy; 2026 Sistema MMS - Universidad Central del Ecuador.</p>
       </div>
     </footer>
 
-    <!-- Modal Login -->
     <transition name="fade">
       <div v-if="mostrarLogin" class="login-overlay" @click.self="mostrarLogin = false">
         <LoginForm @ingresar="ingresarSistema" />
@@ -146,7 +142,6 @@ export default {
   z-index: 1;
 }
 
-/*  Hero Section */
 .hero-section {
   padding: 10px 24px 10px;
   text-align: center;
@@ -174,7 +169,6 @@ export default {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
-/* ── Features Section ───────────────────────── */
 .features-section {
   padding: 10px 24px 10px;
   flex: 1;
@@ -218,15 +212,6 @@ export default {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
 
-.feature-card p {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.5;
-  margin: 0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-}
-
-/*  Footer */
 .corporate-footer {
   background-color: var(--secondary);
   padding: 24px;
@@ -239,7 +224,6 @@ export default {
   font-size: 14px;
 }
 
-/*Modal Login */
 .login-overlay {
   position: fixed;
   inset: 0;

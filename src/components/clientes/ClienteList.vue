@@ -1,6 +1,5 @@
-<!-- ClienteList.vue -->
 <template>
-  <div class="data-card h-full">
+  <div class="data-card stretch-height">
     <div class="data-card-header neutral">
       <div class="title-section">
         <div class="flex-align-center gap-8">
@@ -11,7 +10,6 @@
         <p class="data-card-subtitle">{{ totalClientes }} registros en total</p>
       </div>
 
-      <!-- Filtros -->
       <div class="filter-bar">
         <input v-model="filtros.buscar"
           :placeholder="mostrarDetallesContacto ? 'Buscar por nombre, correo...' : 'Buscar ...'"
@@ -28,20 +26,17 @@
       </div>
     </div>
 
-    <!-- Cargar -->
     <div v-if="cargando" class="loading-state">
       <div class="spinner"></div>
       <p>Cargando lista...</p>
     </div>
 
-    <!-- Lista Vacía -->
     <div v-else-if="clientesFiltrados.length === 0" class="empty-state-card m-5">
       <p>
         <InboxIcon class="icon-lg icon-inline text-light" /> No se encontraron registros
       </p>
     </div>
 
-    <!-- Tabla de Clientes -->
     <div v-else class="data-card-content no-pad">
       <table class="data-card-table">
         <thead>
@@ -59,7 +54,7 @@
             :class="['client-row', { 'active-row': clienteSeleccionadoId === cliente.id, 'clickable-row': !mostrarDetallesContacto }]"
             @click="seleccionarFila(cliente)">
             <td class="name-col">
-              <div class="client-name">{{ cliente.nombre }}</div>
+              <div class="text-variety">{{ cliente.nombre }}</div>
               <div v-if="mostrarDetallesContacto && cliente.tipo === 'Envío' && cliente.clienteFacturacionAsociado"
                 class="associated-badge">
                 <LinkIcon class="icon-sm icon-inline" /> Factura a: {{ cliente.clienteFacturacionAsociado }}
@@ -83,7 +78,7 @@
               <span v-else class="no-data">—</span>
             </td>
             <td v-if="mostrarDetallesContacto">
-              <span v-if="cliente.direccion" class="address-text" :title="cliente.direccion">
+              <span v-if="cliente.direccion" class="address-text text-truncate" :title="cliente.direccion">
                 {{ cliente.direccion }}
               </span>
               <span v-else class="no-data">—</span>
@@ -160,7 +155,6 @@ export default {
     },
     clientesFiltrados() {
       return this.clientes.filter(cliente => {
-        // 1. Filtro por tipo desde props (Maestro-Detalle)
         if (this.mostrarSoloTipo) {
           if (this.mostrarSoloTipo === 'Facturación' && cliente.tipo !== 'Facturación' && cliente.tipo !== 'Ambos') {
             return false
@@ -170,12 +164,11 @@ export default {
           }
         }
 
-        // 2. Filtro por cliente de facturación asociado (relación derecha)
         if (this.clienteFacturacionFiltro) {
           const filtroLower = this.clienteFacturacionFiltro.toLowerCase().trim()
           const asociadoLower = (cliente.clienteFacturacionAsociado || '').toLowerCase().trim()
 
-          // Mostrar si está asociado al Broker O si es el mismo Broker que puede recibir envíos (tipo 'Ambos' o 'Envío')
+          // Incluir clientes relacionados y al propio cliente si recibe envíos
           const esElMismoCliente = cliente.nombre.toLowerCase().trim() === filtroLower && (cliente.tipo === 'Envío' || cliente.tipo === 'Ambos')
 
           if (asociadoLower !== filtroLower && !esElMismoCliente) {
@@ -183,14 +176,12 @@ export default {
           }
         }
 
-        // 3. Filtro por dropdown de tipo interno (solo si es columna de detalles)
         if (this.mostrarDetallesContacto && this.filtros.tipo) {
           if (this.filtros.tipo === 'Facturación' && cliente.tipo !== 'Facturación' && cliente.tipo !== 'Ambos') return false
           if (this.filtros.tipo === 'Envío' && cliente.tipo !== 'Envío' && cliente.tipo !== 'Ambos') return false
           if (this.filtros.tipo === 'Ambos' && cliente.tipo !== 'Ambos') return false
         }
 
-        // 4. Buscador
         if (this.filtros.buscar) {
           const searchLower = this.filtros.buscar.toLowerCase()
           const matchNombre = cliente.nombre?.toLowerCase().includes(searchLower)
@@ -208,9 +199,9 @@ export default {
   methods: {
     getBadgeClass(tipo) {
       switch (tipo) {
-        case 'Facturación': return 'badge-billing'
-        case 'Envío': return 'badge-shipping'
-        case 'Ambos': return 'badge-both'
+        case 'Facturación': return 'badge-info'
+        case 'Envío': return 'badge-warning'
+        case 'Ambos': return 'badge-primary'
         default: return ''
       }
     },
@@ -222,11 +213,6 @@ export default {
 </script>
 
 <style scoped>
-.title-section {
-  flex-grow: 1;
-}
-
-
 .client-row {
   transition: background 0.2s ease;
 }
@@ -246,11 +232,6 @@ export default {
 
 .active-row td {
   font-weight: 500;
-}
-
-.client-name {
-  font-weight: 600;
-  color: var(--text-h);
 }
 
 .associated-badge {
@@ -282,26 +263,6 @@ export default {
 
 .address-text {
   max-width: 180px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   display: inline-block;
-}
-
-
-/* Badges */
-.badge-billing {
-  background: var(--alert-info-bg);
-  color: var(--alert-info-text);
-}
-
-.badge-shipping {
-  background: var(--alert-warning-bg);
-  color: var(--alert-warning-text);
-}
-
-.badge-both {
-  background: var(--primary-bg);
-  color: var(--primary);
 }
 </style>

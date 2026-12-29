@@ -1,15 +1,6 @@
--- ===========================================================================
--- ESQUEMA DE BASE DE DATOS DE ALTA NORMALIZACIÓN (CON UUIDs Y CLAVES DE TEXTO)
--- SISTEMA MMS_APP (PostgreSQL / Supabase)
--- Optimizado para integración con APIs externas (puertos 8060, 8070, 8090)
--- y consistencia de tipos en claves foráneas.
--- ===========================================================================
+-- Esquema MMS_APP (PostgreSQL / Supabase) — UUIDs internos y VARCHAR(50) para APIs externas
 
--- ---------------------------------------------------------------------------
--- 1. TABLA: usuarios
--- En Supabase, si usas Supabase Auth, los usuarios se crean en el esquema 'auth'.
--- Esta tabla 'usuarios' (o 'perfiles') del esquema 'public' se enlaza mediante UUID.
--- ---------------------------------------------------------------------------
+-- 1. usuarios: perfil público enlazado a auth.users
 CREATE TABLE usuarios (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
     nombre VARCHAR(120) NOT NULL,
@@ -21,15 +12,12 @@ CREATE TABLE usuarios (
     CONSTRAINT usuarios_auth_user_id_fkey FOREIGN KEY (auth_user_id) REFERENCES auth.users(id) ON DELETE SET NULL
 );
 
--- ---------------------------------------------------------------------------
--- 2. TABLA: clientes
--- Utiliza UUIDs nativos auto-generados. Relación reflexiva para vincular envíos a brokers.
--- ---------------------------------------------------------------------------
+-- 2. clientes: permitir relacionar clientes entre sí para gestionar la facturación
 CREATE TABLE clientes (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
     nombre VARCHAR(255) NOT NULL,
-    tipo VARCHAR(50) NOT NULL,              -- 'Facturación', 'Envío', 'Ambos'
-    cliente_facturacion_id UUID NULL,       -- Auto-referencia usando UUID
+    tipo VARCHAR(50) NOT NULL,
+    cliente_facturacion_id UUID NULL,
     email VARCHAR(255) NULL,
     telefono VARCHAR(50) NULL,
     direccion VARCHAR(500) NULL,
@@ -41,11 +29,7 @@ CREATE TABLE clientes (
     CONSTRAINT chk_clientes_tipo CHECK (tipo IN ('Facturación', 'Envío', 'Ambos'))
 );
 
--- ---------------------------------------------------------------------------
--- 3. TABLA: materia_prima
--- El ID es VARCHAR(50) para ser consistente con los identificadores que
--- provienen de la API externa de producción en el puerto 8070.
--- ---------------------------------------------------------------------------
+-- 3. materia_prima: ID VARCHAR(50) compatible con API externa 
 CREATE TABLE materia_prima (
     id VARCHAR(50) NOT NULL,
     variedad VARCHAR(120) NOT NULL,
@@ -55,11 +39,7 @@ CREATE TABLE materia_prima (
     CONSTRAINT uq_materia_prima_variedad UNIQUE (variedad)
 );
 
--- ---------------------------------------------------------------------------
--- 4. TABLA: materiales
--- El ID es VARCHAR(50) para soportar los identificadores provenientes de la
--- API externa del puerto 8090.
--- ---------------------------------------------------------------------------
+-- 4. materiales: ID VARCHAR(50) compatible con API externa
 CREATE TABLE materiales (
     id VARCHAR(50) NOT NULL,
     nombre VARCHAR(120) NOT NULL,
@@ -69,10 +49,7 @@ CREATE TABLE materiales (
     CONSTRAINT uq_materiales_nombre UNIQUE (nombre)
 );
 
--- ---------------------------------------------------------------------------
--- 5. TABLA: recetas
--- Utiliza UUIDs nativos auto-generados.
--- ---------------------------------------------------------------------------
+-- 5. recetas
 CREATE TABLE recetas (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
     nombre VARCHAR(120) NOT NULL,
@@ -83,9 +60,7 @@ CREATE TABLE recetas (
     CONSTRAINT pk_recetas PRIMARY KEY (id)
 );
 
--- ---------------------------------------------------------------------------
--- 6. TABLA RELACIONAL: receta_materiales
--- ---------------------------------------------------------------------------
+-- 6. receta_materiales
 CREATE TABLE receta_materiales (
     receta_id UUID NOT NULL,
     material_id VARCHAR(50) NOT NULL,
@@ -96,9 +71,7 @@ CREATE TABLE receta_materiales (
     CONSTRAINT fk_receta_materiales_material FOREIGN KEY (material_id) REFERENCES materiales (id) ON DELETE RESTRICT
 );
 
--- ---------------------------------------------------------------------------
--- 7. TABLA RELACIONAL: receta_materia_prima
--- ---------------------------------------------------------------------------
+-- 7. receta_materia_prima
 CREATE TABLE receta_materia_prima (
     receta_id UUID NOT NULL,
     materia_prima_id VARCHAR(50) NOT NULL,
@@ -109,18 +82,14 @@ CREATE TABLE receta_materia_prima (
     CONSTRAINT fk_receta_materia_prima_materia_prima FOREIGN KEY (materia_prima_id) REFERENCES materia_prima (id) ON DELETE RESTRICT
 );
 
--- ---------------------------------------------------------------------------
--- 8. TABLA MAESTRO: pedidos
--- El ID es VARCHAR(50) debido a que provienen de la API de ventas del puerto 8060.
--- Contiene una referencia a usuarios (operador_id) para asociar el pedido.
--- ---------------------------------------------------------------------------
+-- 8. pedidos: ID VARCHAR(50) compatible con API de ventas 
 CREATE TABLE pedidos (
     id VARCHAR(50) NOT NULL,
-    cliente_facturacion_id UUID NOT NULL, -- Relación N:1 con clientes (Broker)
-    cliente_envio_id UUID NULL,           -- Relación N:1 con clientes (Destino)
+    cliente_facturacion_id UUID NOT NULL,
+    cliente_envio_id UUID NULL,
     fecha_pedido DATE NOT NULL DEFAULT CURRENT_DATE,
     estado VARCHAR(50) NOT NULL DEFAULT 'Pendiente',
-    operador_id UUID NULL,                -- Relación N:1 con usuarios (Operador asignado)
+    operador_id UUID NULL,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     fecha_completado DATE NULL,
     CONSTRAINT pk_pedidos PRIMARY KEY (id),
@@ -129,9 +98,7 @@ CREATE TABLE pedidos (
     CONSTRAINT fk_pedidos_operador FOREIGN KEY (operador_id) REFERENCES usuarios(id) ON DELETE SET NULL
 );
 
--- ---------------------------------------------------------------------------
--- 9. TABLA DETALLE: pedido_detalles
--- ---------------------------------------------------------------------------
+-- 9. pedido_detalles
 CREATE TABLE pedido_detalles (
     pedido_id VARCHAR(50) NOT NULL,
     receta_id UUID NOT NULL,
@@ -143,19 +110,17 @@ CREATE TABLE pedido_detalles (
     CONSTRAINT fk_pedido_detalles_receta FOREIGN KEY (receta_id) REFERENCES recetas (id) ON DELETE RESTRICT
 );
 
--- ---------------------------------------------------------------------------
--- 10. TABLA: mermas (Con integridad referencial condicionada)
--- ---------------------------------------------------------------------------
+-- 10. mermas: integridad referencial condicionada según tipo
 CREATE TABLE mermas (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
     fecha DATE NOT NULL,
-    tipo VARCHAR(50) NOT NULL,            -- 'materia_prima', 'material', 'producto_terminado'
+    tipo VARCHAR(50) NOT NULL,
     material_id VARCHAR(50) NULL,
     materia_prima_id VARCHAR(50) NULL,
     receta_id UUID NULL,
     cantidad INT NOT NULL,
     motivo VARCHAR(255) NOT NULL,
-    operador_id UUID NULL,                -- Relación con usuarios
+    operador_id UUID NULL,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_mermas PRIMARY KEY (id),
     CONSTRAINT fk_mermas_material FOREIGN KEY (material_id) REFERENCES materiales (id) ON DELETE SET NULL,
@@ -170,23 +135,19 @@ CREATE TABLE mermas (
     )
 );
 
--- ---------------------------------------------------------------------------
--- 11. TABLA: producciones
--- ---------------------------------------------------------------------------
+-- 11. producciones
 CREATE TABLE producciones (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
     fecha DATE NOT NULL,
     total INT NOT NULL,
-    operador_id UUID NULL,                -- Relación con usuarios (Operador que registra)
+    operador_id UUID NULL,
     creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_producciones PRIMARY KEY (id),
     CONSTRAINT fk_producciones_operador FOREIGN KEY (operador_id) REFERENCES usuarios (id) ON DELETE SET NULL,
     CONSTRAINT uq_producciones_operador_fecha UNIQUE(operador_id, fecha)
 );
 
--- ---------------------------------------------------------------------------
--- 12. TABLA: produccion_detalle
--- ---------------------------------------------------------------------------
+-- 12. produccion_detalle
 CREATE TABLE produccion_detalle (
     produccion_id UUID NOT NULL,
     categoria VARCHAR(120) NOT NULL,
@@ -195,9 +156,7 @@ CREATE TABLE produccion_detalle (
     CONSTRAINT fk_produccion_detalle_produccion FOREIGN KEY (produccion_id) REFERENCES producciones (id) ON DELETE CASCADE
 );
 
--- ---------------------------------------------------------------------------
--- 12b. TABLA: produccion_consumos (Consumo real descontado de materia prima y materiales)
--- ---------------------------------------------------------------------------
+-- 12b. produccion_consumos: consumo real descontado de materia prima y materiales
 CREATE TABLE produccion_consumos (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
     produccion_id UUID NOT NULL REFERENCES producciones(id) ON DELETE CASCADE,
@@ -213,9 +172,7 @@ CREATE TABLE produccion_consumos (
     )
 );
 
--- ---------------------------------------------------------------------------
--- 13. TABLA: planificaciones
--- ---------------------------------------------------------------------------
+-- 13. planificaciones
 CREATE TABLE planificaciones (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
     operador_id UUID NOT NULL,
@@ -225,9 +182,7 @@ CREATE TABLE planificaciones (
     CONSTRAINT fk_planificaciones_operador FOREIGN KEY (operador_id) REFERENCES usuarios (id) ON DELETE RESTRICT
 );
 
--- ---------------------------------------------------------------------------
--- 14. TABLA RELACIONAL: planificacion_recetas
--- ---------------------------------------------------------------------------
+-- 14. planificacion_recetas
 CREATE TABLE planificacion_recetas (
     planificacion_id UUID NOT NULL,
     receta_id UUID NOT NULL,
@@ -237,9 +192,7 @@ CREATE TABLE planificacion_recetas (
     CONSTRAINT fk_planificacion_recetas_receta FOREIGN KEY (receta_id) REFERENCES recetas (id) ON DELETE RESTRICT
 );
 
--- ---------------------------------------------------------------------------
--- 15. TABLA: sync_log (Registro de sincronización)
--- ---------------------------------------------------------------------------
+-- 15. sync_log: registro diario de sincronización por módulo
 CREATE TABLE sync_log (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
     modulo TEXT NOT NULL,

@@ -1,6 +1,5 @@
 <template>
     <div class="stats-grid">
-        <!-- Tarjeta 1: Total Procesado (Lo que la planta produjo hoy) -->
         <article class="stat-card">
             <div class="stat-icon green">
                 <CheckCircleIcon class="icon-md" />
@@ -12,7 +11,6 @@
             </div>
         </article>
 
-        <!-- Tarjeta 2: Demanda del Día (Volumen de pedidos a despachar) -->
         <article class="stat-card">
             <div class="stat-icon blue">
                 <ClipboardDocumentListIcon class="icon-md" />
@@ -24,7 +22,6 @@
             </div>
         </article>
 
-        <!-- Tarjeta 3: Alertas de Stock (Inventario crítico) -->
         <article class="stat-card">
             <div class="stat-icon orange">
                 <ExclamationTriangleIcon class="icon-md" />

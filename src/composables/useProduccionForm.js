@@ -55,14 +55,6 @@ export function useProduccionForm(props, emit) {
         resetearCantidades()
     })
 
-    watch(() => props.edicion, () => {
-        aplicarEdicion()
-    })
-
-    watch(categorias, () => {
-        aplicarEdicion()
-    })
-
     watch(() => props.categoriasPermitidas, () => {
         cargarCategorias()
     })
@@ -112,24 +104,6 @@ export function useProduccionForm(props, emit) {
         cargandoCategorias.value = false
     }
 
-    const aplicarEdicion = () => {
-        const e = props.edicion
-        if (!e) return
-        
-        if (e.fecha) {
-            form.fecha = e.fecha
-        } else if (e.creadoEn) {
-            form.fecha = e.creadoEn.slice(0, 10)
-        }
-        
-        const cantidades = {}
-        categorias.value.forEach(categoria => {
-            const item = (e.detalle || []).find(d => String(d.categoria) === String(categoria))
-            cantidades[categoria] = item ? (Number.isFinite(Number(item.cantidad)) ? Math.trunc(Number(item.cantidad)) : 0) : 0
-        })
-        cantidadesPorCategoria.value = cantidades
-    }
-
     const obtenerCantidad = (categoria) => {
         return cantidadesPorCategoria.value[categoria] ?? 0
     }
@@ -156,7 +130,6 @@ export function useProduccionForm(props, emit) {
 
     const enviarFormulario = () => {
         intentoEnvio.value = true
-        // Verificar que TODAS las categorías tengan valor > 0
         const categoriasVacias = categorias.value.filter(
             categoria => obtenerCantidadNumerica(categoria) === 0
         )
@@ -173,9 +146,6 @@ export function useProduccionForm(props, emit) {
             total: totalDelDia.value,
             detalle,
             creadoEn: new Date().toISOString()
-        }
-        if (props.edicion && props.edicion.id) {
-            payload.id = props.edicion.id
         }
         emit('guardar', payload)
     }

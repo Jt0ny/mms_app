@@ -13,16 +13,12 @@
 
             <Alertas :mensaje="mensaje" />
 
-            <!-- LAYOUT -->
             <div class="main-layout-split" :class="{ 'with-preview': datosProcesados.length > 0 }">
 
-                <!-- PANEL IZQUIERDO -->
                 <div class="panel-column">
 
-                    <!-- UPLOAD -->
                     <CargaArchivo nombreModulo="Ventas" :cargando="cargando" @archivo-seleccionado="procesarArchivo" />
 
-                    <!-- INVENTARIO -->
                     <InventarioTable titulo="Pedidos Pendientes" :items="pedidosPendientes" :cargando="cargandoPedidos"
                         etiqueta-item="pedidos pendientes" texto-vacio="No hay pedidos pendientes hoy"
                         @actualizar="cargarPedidos" @sincronizar="sincronizarAPI">
@@ -45,7 +41,6 @@
 
                 </div>
 
-                <!-- PANEL DERECHO -->
                 <VistaPreviaTable :items="datosProcesados" :cargando="cargando"
                     etiqueta-item="líneas de pedido encontradas" texto-confirmar="Importar Pedidos"
                     texto-cargando="Importando..." @cancelar="limpiarDatos" @confirmar="confirmarYSubir">
@@ -76,8 +71,7 @@
 <script>
 import PedidoClient from '../client/PedidoClient'
 import SyncLogClient from '../client/SyncLogClient'
-import { useExcel } from '../composables/useExcel.js'
-import { usePedidoExcel } from '../composables/usePedidoExcel.js'
+import { leerExcel, procesarDatosVentas } from '../utils/excel.js'
 
 import CargaArchivo from '../components/shared/CargaArchivo.vue'
 import Alertas from '../components/shared/Alertas.vue'
@@ -98,9 +92,7 @@ export default {
 
     setup() {
         const { mensaje, mostrarMensaje } = useMensajes()
-        const { leerExcel } = useExcel()
-        const { procesarDatosVentas, sincronizarClientes } = usePedidoExcel()
-        return { mensaje, mostrarMensaje, leerExcel, procesarDatosVentas, sincronizarClientes }
+        return { mensaje, mostrarMensaje, leerExcel, procesarDatosVentas }
     },
 
     data() {
@@ -123,7 +115,6 @@ export default {
     },
 
     methods: {
-        // -- Pedidos --
         async cargarPedidos() {
             this.cargandoPedidos = true
             const response = await PedidoClient.obtenerPedidos()
@@ -146,7 +137,7 @@ export default {
                 }
 
                 this.cargandoPedidos = true
-                this.mostrarMensaje('info', ' Sincronizando con la API externa...', 0)
+                this.mostrarMensaje('info', 'Sincronizando con la API externa...', 0)
 
                 const response = await PedidoClient.sincronizarConSupabase()
 
@@ -167,7 +158,6 @@ export default {
             }
         },
 
-        // -- Archivo --
         async procesarArchivo(file) {
             if (!file) return
             try {
@@ -187,13 +177,11 @@ export default {
 
 
 
-        // -- Limpiar --
         limpiarDatos() {
             this.datosProcesados = []
             this.mostrarMensaje('exito', 'Vista previa limpiada')
         },
 
-        // -- Guardar --
         async confirmarYSubir() {
             if (!this.datosProcesados.length) {
                 return
@@ -206,9 +194,6 @@ export default {
             this.cargando = false
 
             if (response.success) {
-                // Sincronizar nuevos clientes en la base de datos local
-                await this.sincronizarClientes(this.datosProcesados)
-
                 this.mostrarMensaje('exito', 'Pedidos guardados correctamente')
                 this.datosProcesados = []
                 await this.cargarPedidos()

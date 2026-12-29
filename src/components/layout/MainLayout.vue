@@ -2,16 +2,12 @@
 
     <div class="main-layout">
 
-        <!-- SIDEBAR -->
         <SideBar />
 
-        <!-- CONTENIDO -->
         <div class="main-content">
 
-            <!-- NAVBAR -->
             <NavBar @logout="salirSistema" />
 
-            <!-- PAGINAS -->
             <div class="page-content">
                 <router-view />
             </div>

@@ -6,7 +6,7 @@
             <div class="page-header">
                 <div>
                     <h1 class="page-title">Carga de Materiales</h1>
-                    <p class="page-subtitle">Registra y gestiona materia prima con tu inventario en tiempo real.</p>
+                    <p class="page-subtitle">Registra y gestiona materiales con tu inventario en tiempo real.</p>
                 </div>
             </div>
 
@@ -15,14 +15,11 @@
 
             <div class="main-layout-split" :class="{ 'with-preview': datosProcesados.length > 0 }">
 
-                <!-- PANEL IZQUIERDO -->
                 <div class="panel-column">
 
-                    <!-- UPLOAD -->
                     <CargaArchivo nombreModulo="Materiales" :cargando="cargando"
                         @archivo-seleccionado="procesarArchivo" />
 
-                    <!-- INVENTARIO -->
                     <InventarioTable titulo="Inventario Actual" :items="inventarioActual" :cargando="cargandoInventario"
                         etiqueta-item="insumos" texto-vacio="No hay materiales registrados"
                         @actualizar="cargarInventario(true)" @sincronizar="sincronizarAPI">
@@ -40,8 +37,8 @@
                             <td class="text-variety">{{ item.nombre }}</td>
                             <td class="text-quantity">{{ item.cantidad }}</td>
                             <td>
-                                <span class="badge" :class="clasificarEstadoStock(item.cantidad, UMBRAL_MINIMO_MATERIALES).badgeClass">
-                                    {{ clasificarEstadoStock(item.cantidad, UMBRAL_MINIMO_MATERIALES).label }}
+                                <span class="badge" :class="clasificarEstadoStock(item.cantidad).badgeClass">
+                                    {{ clasificarEstadoStock(item.cantidad).label }}
                                 </span>
                             </td>
                             <td>{{ item.descripcion || '-' }}</td>
@@ -55,7 +52,6 @@
 
                 </div>
 
-                <!-- PANEL DERECHO: Preview Excel -->
                 <VistaPreviaTable :items="datosProcesados" :cargando="cargando" etiqueta-item="materiales encontrados"
                     texto-confirmar="Actualizar Inventario" texto-cargando="Actualizando..." @cancelar="limpiarDatos"
                     @confirmar="confirmarYSubir">
@@ -73,7 +69,6 @@
 
             </div>
 
-            <!-- FORMULARIO MANUAL (debajo del layout principal) -->
             <MaterialForm :material="nuevoMaterial" :cargando="cargando" @guardar="guardarMaterial" />
 
         </div>
@@ -82,7 +77,7 @@
 </template>
 
 <script>
-import { useExcel } from '../composables/useExcel.js'
+import { leerExcel, normalizarClaves } from '../utils/excel.js'
 import { useInventario } from '../composables/useInventario.js'
 import MaterialClient from '../client/MaterialClient.js'
 import { useCatalogos } from '../composables/useCatalogos.js'
@@ -93,7 +88,7 @@ import MaterialForm from '../components/materiales/MaterialForm.vue'
 import InventarioTable from '../components/shared/InventarioTable.vue'
 import VistaPreviaTable from '../components/shared/VistaPreviaTable.vue'
 import { useMensajes } from '../composables/useMensajes.js'
-import { UMBRAL_MINIMO_MATERIALES, clasificarEstadoStock } from '../utils/stockAlerts.js'
+import { clasificarEstadoStock, construirAlertaStockCritico } from '../utils/stockAlerts.js'
 import { TrashIcon, ArchiveBoxIcon } from '@heroicons/vue/24/outline'
 
 export default {
@@ -110,7 +105,6 @@ export default {
 
     setup() {
         const { mensaje, mostrarMensaje } = useMensajes()
-        const { leerExcel, normalizarClaves } = useExcel()
         const catalogos = useCatalogos()
 
         const { inventarioActual, cargandoInventario, cargarInventario, sincronizarAPI } = useInventario({
@@ -123,21 +117,17 @@ export default {
         return {
             mensaje, mostrarMensaje, leerExcel, normalizarClaves, catalogos,
             inventarioActual, cargandoInventario, cargarInventario, sincronizarAPI,
-            UMBRAL_MINIMO_MATERIALES, clasificarEstadoStock
+            clasificarEstadoStock
         }
     },
 
     computed: {
         alertaStockCritico() {
-            if (!this.inventarioActual || !this.inventarioActual.length) return null
-            const bajoStock = this.inventarioActual.filter(
-                (item) => Number(item.cantidad || 0) < this.UMBRAL_MINIMO_MATERIALES
-            )
-            if (bajoStock.length === 0) return null
-            return {
-                tipo: 'warning',
-                texto: `Alerta de Stock: ${bajoStock.length} material(es) se encuentran por debajo del umbral mínimo permitido (${this.UMBRAL_MINIMO_MATERIALES} unidades).`
-            }
+            return construirAlertaStockCritico(this.inventarioActual, {
+                campoCantidad: 'cantidad',
+                etiquetaItem: 'material(es)',
+                etiquetaUnidad: 'unidades'
+            })
         }
     },
 
@@ -158,7 +148,6 @@ export default {
     },
 
     methods: {
-        // ── Excel ──
         async procesarArchivo(file) {
             try {
                 if (!file) return
@@ -177,7 +166,6 @@ export default {
             }
         },
 
-        // ── Procesamiento excel ──
         procesarDatos(data) {
             return data
                 .map(fila => {
@@ -194,13 +182,11 @@ export default {
                 .filter(Boolean)
         },
 
-        // ── Limpiar ──
         limpiarDatos() {
             this.datosProcesados = []
             this.mostrarMensaje(null, '')
         },
 
-        // ── Confirmar excel ──
         async confirmarYSubir() {
             this.cargando = true
             const response = await MaterialClient.cargarMateriales(this.datosProcesados)
@@ -215,7 +201,6 @@ export default {
             }
         },
 
-        // ── Guardar manual ──
         async guardarMaterial(material) {
             this.cargando = true
             const response = await MaterialClient.agregarMaterial(material)
@@ -230,7 +215,6 @@ export default {
             }
         },
 
-        // ── Eliminar ──
         async eliminarMaterial(id) {
             const response = await MaterialClient.eliminarMaterial(id)
             if (response.success) {
@@ -241,7 +225,6 @@ export default {
             }
         },
 
-        // ── Reset ──
         resetearFormulario() {
             this.nuevoMaterial = {
                 nombre: '',

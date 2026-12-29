@@ -17,7 +17,6 @@
             </div>
 
             <div v-else class="grid-halves">
-                <!-- Mermas por motivo -->
                 <div class="analysis-section" v-if="mermasMotivos.length > 0">
                     <h4>Porcentaje por Motivo</h4>
                     <div class="motivos-list">
@@ -33,7 +32,6 @@
                     </div>
                 </div>
 
-                <!-- Top Insumos Mermados -->
                 <div class="analysis-section" v-if="topMermasInsumos.length > 0">
                     <h4>Top Insumos más Mermados</h4>
                     <ul class="top-insumos-list">

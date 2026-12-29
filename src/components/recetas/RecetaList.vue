@@ -8,7 +8,7 @@
             <th>Nombre de Receta</th>
             <th>Categoría</th>
             <th>Items Totales</th>
-            <th>Acciones</th>
+            <th class="actions-col">Acciones</th>
         </template>
         <template #row="{ item }">
             <td class="font-medium">{{ item.nombre }}</td>
@@ -18,7 +18,7 @@
                 </span>
             </td>
             <td>{{ item.total_items || item.totalItems || 0 }} ítems</td>
-            <td class="action-cell" @click.stop>
+            <td class="actions-col" @click.stop>
                 <button @click.stop="$emit('editar', item)" class="btn-action-ghost edit" title="Editar receta">
                     <PencilIcon class="icon-action text-info" />
                 </button>
@@ -57,10 +57,3 @@ export default {
 
 }
 </script>
-
-<style scoped>
-.action-cell {
-    display: flex;
-    gap: 8px;
-}
-</style>
